@@ -1197,17 +1197,31 @@ document.addEventListener('click', function(e) {
                             /* Parallax: #hero-craft lives inside #page-header, which theme.js
                                drags up at 0.025px per scrolled px (heroH * -0.5 spread over
                                heroH * 20). Pushing back down by part of that makes the craft
-                               drift slower than the hero instead of locked to it.
-                               ADJUST HERE: 1 = same speed as the hero, 0 = pinned to viewport. */
-                            var CRAFT_SPEED = 0.2;
-                            var HERO_RATE = 0.025;
-                            var drift = HERO_RATE * (1 - CRAFT_SPEED);
+                               drift slower than the hero instead of locked to it. */
+                            /* The hero itself barely moves (0.025px/px), so a fraction of that is
+                               invisible. CRAFT_LAG is how many px the craft falls behind the name
+                               per scrolled px. ADJUST HERE: 0 = locked to the name, 0.1 = subtle,
+                               0.25 = strong. */
+                            var CRAFT_LAG = 0.12;
+                            /* Inertia: instead of following the scroll 1:1, the craft eases toward
+                               its target each frame, so it trails behind and settles after the
+                               scroll stops. ADJUST HERE: lower = floatier (0.03), higher = tighter (0.15). */
+                            var CRAFT_EASE = 0.05;
                             function startParallax() {
                                 var sb = window.Scrollbar && window.Scrollbar.get(document.getElementById('scroll-container'));
                                 if (!sb) return;
+                                var target = sb.offset.y * CRAFT_LAG, current = target, raf = null;
+                                function tick() {
+                                    current += (target - current) * CRAFT_EASE;
+                                    if (Math.abs(target - current) < 0.05) current = target;
+                                    el.style.setProperty('--craft-parallax', current.toFixed(2) + 'px');
+                                    raf = current === target ? null : requestAnimationFrame(tick);
+                                }
                                 sb.addListener(function (status) {
-                                    el.style.setProperty('--craft-parallax', (status.offset.y * drift).toFixed(2) + 'px');
+                                    target = status.offset.y * CRAFT_LAG;
+                                    if (!raf) raf = requestAnimationFrame(tick);
                                 });
+                                tick();
                             }
                             function show() {
                                 el.classList.add('is-in');
@@ -1900,31 +1914,23 @@ document.addEventListener('click', function(e) {
                 </div>
             </div>
 
-            <div id="stats-pin" class="tt-section mob-no">
-                <div class="stats-pin-inner" id="stats-pin-inner">
-                    <div class="stats-pin-content" id="stats-pin-content">
-                        <div class="stats-pin-stage">
-                            <div class="stats-pin-item" data-stat="0">
-                                <div class="stats-pin-num">+50</div>
-                                <div class="stats-pin-label">Projects<br>Completed</div>
-                            </div>
-                            <div class="stats-pin-item" data-stat="1">
-                                <div class="stats-pin-num">+16</div>
-                                <div class="stats-pin-label">Years Of<br>Experience</div>
-                            </div>
-                            <div class="stats-pin-item" data-stat="2">
-                                <div class="stats-pin-num">+18</div>
-                                <div class="stats-pin-label">Brands<br>Trusted</div>
-                            </div>
-                            <div class="stats-pin-item" data-stat="3">
-                                <div class="stats-pin-num">76K</div>
-                                <div class="stats-pin-label">Ctrl+Z<br>Presses</div>
-                            </div>
-                            <div class="stats-pin-bar"></div>
-                        </div>
-                        <div class="stats-pin-counter" id="stats-pin-counter">
-                            <span id="stats-pin-counter-current">01</span>/<span id="stats-pin-counter-total">05</span>
-                        </div>
+            <div id="stats-row" class="tt-section mob-no">
+                <div class="stats-row-grid">
+                    <div class="stats-row-item">
+                        <div class="stats-row-num" data-count="+50">+50</div>
+                        <div class="stats-row-label">Projects<br>Completed</div>
+                    </div>
+                    <div class="stats-row-item">
+                        <div class="stats-row-num" data-count="+16">+16</div>
+                        <div class="stats-row-label">Years Of<br>Experience</div>
+                    </div>
+                    <div class="stats-row-item">
+                        <div class="stats-row-num" data-count="+45">+45</div>
+                        <div class="stats-row-label">Brands<br>Trusted</div>
+                    </div>
+                    <div class="stats-row-item">
+                        <div class="stats-row-num" data-count="76K">76K</div>
+                        <div class="stats-row-label">Ctrl+Z<br>Presses</div>
                     </div>
                 </div>
             </div>
@@ -2466,8 +2472,8 @@ document.addEventListener('click', function(e) {
                 <div class="stk-wrap" data-x="-280" data-y="12" data-rot="-8" style="transform:translate(0px,0px) rotate(-8deg);"><img class="stk" data-dsrc="./assets/images/home/sticker1.png" alt="" /></div>
                 <div class="stk-wrap" data-x="-222" data-y="85" data-rot="7" style="transform:translate(0px,0px) rotate(7deg);"><img class="stk" data-dsrc="./assets/images/home/sticker3.png" alt="" /></div>
                 <div class="stk-wrap" data-x="-150" data-y="-18" data-rot="-3" style="transform:translate(0px,0px) rotate(-3deg);"><img class="stk" data-dsrc="./assets/images/home/sticker4.png" alt="" /></div>
-                <div class="stk-wrap" data-x="12" data-y="-80" data-rot="1" style="transform:translate(0px,0px) rotate(1deg);"><img class="stk" data-dsrc="./assets/images/home/sticker7.png" alt="" /></div>
-                <div class="stk-wrap" data-x="45" data-y="-25" data-rot="-3" style="transform:translate(0px,0px) rotate(-3deg);"><img class="stk" data-dsrc="./assets/images/home/sticker6.png" alt="" /></div>
+                <div class="stk-wrap" data-x="-35" data-y="-95" data-rot="1" style="transform:translate(0px,0px) rotate(1deg);"><img class="stk" data-dsrc="./assets/images/home/sticker7.png" alt="" /></div>
+                <div class="stk-wrap" data-x="80" data-y="-20" data-rot="-3" style="transform:translate(0px,0px) rotate(-3deg);"><img class="stk" data-dsrc="./assets/images/home/sticker6.png" alt="" /></div>
                 <div class="stk-wrap" data-x="-48" data-y="65" data-rot="5" style="transform:translate(0px,0px) rotate(5deg);"><img class="stk" data-dsrc="./assets/images/home/sticker5.png" alt="" /></div>
                 <div class="stk-wrap" data-x="-148" data-y="78" data-rot="-8" style="transform:translate(0px,0px) rotate(-8deg);"><img class="stk" data-dsrc="./assets/images/home/sticker9.png" alt="" /></div>
                 <div class="stk-wrap" data-x="102" data-y="25" data-rot="12" style="transform:translate(0px,0px) rotate(12deg);"><img class="stk" data-dsrc="./assets/images/home/sticker8.png" alt="" /></div>
@@ -2537,6 +2543,21 @@ document.addEventListener('click', function(e) {
                     var uwSrc = img.getAttribute('data-src-uw');
                     if (uwSrc) img.src = uwSrc;
                 });
+            })();
+            // Hover: ease the logo marquee down to a slower speed (and back) without jumping.
+            (function () {
+                var track = document.getElementById('brands-carru-track');
+                if (!track || !track.getAnimations) return;
+                var SLOW = 0.3, rate = 1, target = 1, raf = null;
+                function tick() {
+                    rate += (target - rate) * 0.08;
+                    if (Math.abs(target - rate) < 0.005) rate = target;
+                    track.getAnimations().forEach(function (a) { a.playbackRate = rate; });
+                    raf = rate === target ? null : requestAnimationFrame(tick);
+                }
+                function go(t) { target = t; if (!raf) raf = requestAnimationFrame(tick); }
+                track.addEventListener('mouseenter', function () { go(SLOW); });
+                track.addEventListener('mouseleave', function () { go(1); });
             })();
             </script>
         </div>

@@ -401,7 +401,9 @@ window.addEventListener('load', () => {
             }
             // #works's reveal tweens (pill, desc, featured/projects clips) used to
             // each carry their own scrollTrigger:{trigger:'#works', start:'top 85%'}.
-            // Once #stats-pin above it holds a real GSAP pin, ScrollTrigger's cached
+            // (The pinned stats section that caused this is gone — now #stats-row,
+            // no pin — but the manual check below is harmless and kept as-is.)
+            // When #stats-pin above it held a real GSAP pin, ScrollTrigger's cached
             // start value for any string/percent trigger positioned AFTER a pinned
             // section comes out wrong (verified directly: computed start ignored the
             // pin's whole reserved scroll distance, firing thousands of px too early
@@ -667,186 +669,151 @@ window.addEventListener('load', () => {
 
         try {
         if (window.innerWidth > 768) {
-            // ── Home: pinned stats cycler (50+ Projects / 16+ Years / 20+ Brands) ──
-            // Three stacked, independently-tweened items (not a shared textContent
-            // swap via .call()) so the crossfade is fully reversible: a .call()-based
-            // text swap only fires correctly going forward, and scrubbing backward
-            // (or any micro reverse from real scroll/trackpad jitter) left the
-            // outgoing stat's text stuck on screen across the wrong segment.
-            var statsPinSection = document.getElementById('stats-pin');
-            var statsPinItems = statsPinSection ? statsPinSection.querySelectorAll('.stats-pin-item') : null;
-            var statsPinCounterCurrent = statsPinSection ? statsPinSection.querySelector('#stats-pin-counter-current') : null;
-            var statsPinCounterTotal = statsPinSection ? statsPinSection.querySelector('#stats-pin-counter-total') : null;
-            if (statsPinSection && statsPinItems && statsPinItems.length > 1 && statsPinCounterCurrent && statsPinCounterTotal) {
-                var padStatsPinCount = function (n) { return n < 10 ? '0' + n : '' + n; };
-                statsPinCounterTotal.textContent = padStatsPinCount(statsPinItems.length);
-                var setStatsPinCounter = function (i) {
-                    statsPinCounterCurrent.textContent = padStatsPinCount(i + 1);
-                };
+            // ── Home: stats row (+50 Projects / +16 Years / +45 Brands / 76K Ctrl+Z) ──
+            // All four read together in one row: staggered reveal (same
+            // opacity/y/blur language as the services grid) plus a one-shot
+            // count-up per number. No pin, no snap.
+            var statsRow = document.getElementById('stats-row');
+            var statsItems = statsRow ? statsRow.querySelectorAll('.stats-row-item') : [];
+            if (statsRow && statsItems.length) {
+                gsap.set(statsItems, { opacity: 0, y: 30, filter: 'blur(20px)' });
 
-                // ── Approach reveal: the mirror image of how a stat LEAVES during
-                // the pin (see the crossfade loop below: outgoing goes
-                // { opacity:0, y:-24, filter:'blur(14px)' } with ease power2.in).
-                // Reversed for the entrance — starts at that same offset/blur and
-                // settles down into place (y:-24 -> 0) as it fades/unblurs in, ease
-                // power2.out (the same out-easing the pin's own incoming stat
-                // uses). Same y distance and blur amount as the exit, just run
-                // backward, so the approach reads as one consistent motion
-                // language with the rest of the section instead of a separate,
-                // invented style. .stats-pin-bar and the 01/05 counter get the
-                // same treatment for consistency.
-                // MUST be scroll-scrubbed, not a fixed-duration tween on a toggle:
-                // progress is tied directly to scroll position and guaranteed to
-                // finish (everything settled) exactly at 'top top' — the same
-                // instant the pin timeline below starts controlling
-                // .stats-pin-item's own opacity/filter for the stat-to-stat
-                // crossfade. A real-time tween firing at that same instant can
-                // still be mid-flight on a fast scroll, fighting the pin timeline
-                // for the same property and leaving stat 0 visibly stuck on top of
-                // stat 1 — scrub rules that out entirely.
-                var statsPinBarEl = statsPinSection.querySelector('.stats-pin-bar');
-                var statsPinCounterEl = statsPinCounterCurrent ? (statsPinCounterCurrent.closest('.stats-pin-counter') || statsPinCounterCurrent) : null;
-                var statsPinApproachTargets = [statsPinItems[0]];
-                if (statsPinBarEl) statsPinApproachTargets.push(statsPinBarEl);
-                if (statsPinCounterEl) statsPinApproachTargets.push(statsPinCounterEl);
-                gsap.set(statsPinApproachTargets, { opacity: 0, y: -24, filter: 'blur(14px)' });
-                gsap.to(statsPinApproachTargets, {
-                    opacity: 1, y: 0, filter: 'blur(0px)', ease: 'power2.out',
-                    // start: 'center bottom' — #stats-pin is a full 100vh section
-                    // with its content centered inside, so 'top 80%' was starting
-                    // the reveal while the actual visible number/label were still
-                    // well below the viewport; by the time they scrolled into view
-                    // the tween was already well underway (already visibly
-                    // unblurred/opaque). Keying off the section's own vertical
-                    // CENTER — where the content actually sits — hitting the
-                    // viewport bottom means it starts fully hidden right as it
-                    // first appears on screen.
-                    scrollTrigger: { trigger: statsPinSection, start: 'center bottom', end: 'top top', scrub: 0.3 }
-                });
-
-                var PIN_HOLD = 0.6, PIN_FADE = 0.7, PIN_LAST_HOLD = 1.0;
-                var statsPinBoundaries = [];
-
-                // Precompute each item's fully-settled (opacity:1, no blur) time
-                // center so scroll can snap to them — otherwise stopping mid-scroll
-                // mid-fade leaves a stat frozen half-revealed, with no way forward
-                // or back short of scrolling again. PIN_LAST_HOLD pads the timeline
-                // AFTER the final stat settles (mirrored in the tween loop below) so
-                // that stat's snap point lands before scrollProgress:1 instead of
-                // exactly at it — leaving real scroll room where the last stat just
-                // sits there, fully visible, before the pin releases into the outro
-                // fade (see the separate ScrollTrigger keyed off cycleST.end further
-                // down). Without this, the outro started the instant the last stat's
-                // fade-in finished.
-                var statsPinStableCenters = [PIN_HOLD / 2];
-                var precomputeCursor = PIN_HOLD;
-                for (var sci = 1; sci < statsPinItems.length; sci++) {
-                    precomputeCursor += PIN_FADE + PIN_FADE;
-                    if (sci < statsPinItems.length - 1) {
-                        statsPinStableCenters.push(precomputeCursor + PIN_HOLD / 2);
-                        precomputeCursor += PIN_HOLD;
-                    } else {
-                        statsPinStableCenters.push(precomputeCursor);
-                        precomputeCursor += PIN_LAST_HOLD;
-                    }
-                }
-                var statsPinSnapPoints = statsPinStableCenters.map(function (t) { return t / precomputeCursor; });
-
-                var statsPinTl = gsap.timeline({
-                    scrollTrigger: {
-                        trigger: statsPinSection,
-                        start: 'top top',
-                        end: '+=' + (Math.round(90 * statsPinItems.length) + 40) + '%',
-                        pin: true,
-                        pinType: 'transform',
-                        scrub: 0.9,
-                        anticipatePin: 1,
-                        snap: { snapTo: statsPinSnapPoints, duration: { min: 0.15, max: 0.4 }, delay: 0.05, ease: 'power2.inOut' }
-                    },
-                    onUpdate: function () {
-                        var t = this.time(), active = 0;
-                        for (var b = 0; b < statsPinBoundaries.length; b++) { if (t >= statsPinBoundaries[b]) active = b + 1; }
-                        setStatsPinCounter(active);
-                    }
-                });
-                var statsPinCursor = PIN_HOLD;
-                for (var pi = 1; pi < statsPinItems.length; pi++) {
-                    statsPinBoundaries.push(statsPinCursor);
-                    var outNum = statsPinItems[pi - 1].querySelector('.stats-pin-num');
-                    var outLabel = statsPinItems[pi - 1].querySelector('.stats-pin-label');
-                    var inNum = statsPinItems[pi].querySelector('.stats-pin-num');
-                    var inLabel = statsPinItems[pi].querySelector('.stats-pin-label');
-                    // Opacity/blur stay on the whole item (shared fade), but y moves on
-                    // the number and label separately, at different distances — the
-                    // number travels further/faster than the label, so they drift out
-                    // of sync instead of sliding as one rigid block.
-                    // Num rests at y:12 (matches the static translateY(12px) nudge in
-                    // fede.css's .stats-pin-num — GSAP writes an inline transform once
-                    // it touches this element, which would otherwise silently override
-                    // and lose that CSS offset).
-                    statsPinTl.to(statsPinItems[pi - 1], { opacity: 0, filter: 'blur(14px)', duration: PIN_FADE, ease: 'power2.in' }, statsPinCursor);
-                    if (outNum) statsPinTl.to(outNum, { y: -24, duration: PIN_FADE, ease: 'power2.in' }, statsPinCursor);
-                    if (outLabel) statsPinTl.to(outLabel, { y: -14, duration: PIN_FADE, ease: 'power2.in' }, statsPinCursor);
-                    statsPinCursor += PIN_FADE;
-                    statsPinTl.fromTo(statsPinItems[pi], { opacity: 0, filter: 'blur(14px)' }, { opacity: 1, filter: 'blur(0px)', duration: PIN_FADE, ease: 'power2.out', immediateRender: false }, statsPinCursor);
-                    if (inNum) statsPinTl.fromTo(inNum, { y: 48 }, { y: 12, duration: PIN_FADE, ease: 'power2.out', immediateRender: false }, statsPinCursor);
-                    if (inLabel) statsPinTl.fromTo(inLabel, { y: 14 }, { y: 0, duration: PIN_FADE, ease: 'power2.out', immediateRender: false }, statsPinCursor);
-                    statsPinCursor += PIN_FADE;
-                    if (pi < statsPinItems.length - 1) {
-                        statsPinCursor += PIN_HOLD;
-                    } else {
-                        // Empty tween: no property changes, just padding so the
-                        // timeline (and therefore the pin) keeps holding on the
-                        // final, fully-settled stat for a bit before releasing.
-                        statsPinTl.to({}, { duration: PIN_LAST_HOLD }, statsPinCursor);
-                        statsPinCursor += PIN_LAST_HOLD;
-                    }
-                }
-
-                // ── Outro: once the last stat is showing, keep it pinned WITHOUT
-                // reserving space (pinSpacing:false) so #works scrolls up and
-                // covers it, blurring/fading it out the same way the hero does
-                // (filter+opacity driven directly by scroll progress). Pins
-                // .stats-pin-inner (the CHILD), not #stats-pin itself — GSAP
-                // keeps one pin-spacer per element, so pinning the same node
-                // #stats-pin twice (once for the cycle, once for the outro)
-                // stomps the first spacer and collapses the whole section's
-                // reserved height. The child already fills 100% of the parent,
-                // so pinning it with pinSpacing:false reserves exactly the
-                // parent's own natural height — no extra space, no layout jump
-                // — while #stats-pin itself scrolls away underneath it and
-                // #works (its next sibling) paints over it as it does. ──
-                var cycleST = statsPinTl.scrollTrigger;
-                var statsPinInnerEl = statsPinSection.querySelector('.stats-pin-inner');
-                var statsPinContentEl = statsPinSection.querySelector('.stats-pin-content');
-                var statsPinOutroDist = Math.round(window.innerHeight * 1.2);
-                if (statsPinInnerEl && statsPinContentEl) {
-                    ScrollTrigger.create({
-                        trigger: statsPinInnerEl,
-                        start: function () { return cycleST.end; },
-                        end: function () { return cycleST.end + statsPinOutroDist; },
-                        pin: true,
-                        pinType: 'transform',
-                        pinSpacing: false,
-                        scrub: true,
-                        onUpdate: function (self) {
-                            // Styled on .stats-pin-content (a child), not the pinned
-                            // .stats-pin-inner itself — GSAP's pinType:'transform'
-                            // continuously writes .stats-pin-inner's own transform to
-                            // hold it in place, so setting transform there too would
-                            // fight that on every tick. Same blur+opacity+upward-drift
-                            // combo the hero's own scroll-out uses (theme.js's
-                            // HERO STICKY FADE), just written directly since this
-                            // section isn't driven by that same listener.
-                            statsPinContentEl.style.filter = 'blur(' + (self.progress * 28) + 'px)';
-                            statsPinContentEl.style.opacity = 1 - self.progress;
-                            statsPinContentEl.style.transform = 'translateY(' + (self.progress * -140) + 'px)';
+                // Odometer: each digit is a vertical strip (0-9 once, then 0..target)
+                // that rolls to its final digit. Prefix/suffix ("+", "K") stay
+                // static. Replaces an integer count-up that stepped visibly and
+                // reflowed the width every frame. An invisible copy of the final
+                // digit fixes each column's width up front.
+                var statsStrips = [];
+                statsRow.querySelectorAll('.stats-row-num[data-count]').forEach(function (el, itemIndex) {
+                    var value = el.getAttribute('data-count') || '';
+                    el.setAttribute('aria-label', value);
+                    el.textContent = '';
+                    value.split('').forEach(function (ch) {
+                        if (!/\d/.test(ch)) {
+                            var s = document.createElement('span');
+                            s.setAttribute('aria-hidden', 'true');
+                            s.textContent = ch;
+                            el.appendChild(s);
+                            return;
                         }
+                        var target = parseInt(ch, 10);
+                        var col = document.createElement('span');
+                        col.className = 'stats-row-digit';
+                        col.setAttribute('aria-hidden', 'true');
+                        var ghost = document.createElement('span');
+                        ghost.className = 'stats-row-digit-ghost';
+                        ghost.textContent = ch;
+                        var strip = document.createElement('span');
+                        strip.className = 'stats-row-digit-strip';
+                        var cells = [];
+                        for (var d = 0; d <= 9; d++) cells.push(d);
+                        for (var d2 = 0; d2 <= target; d2++) cells.push(d2);
+                        cells.forEach(function (n) { var c = document.createElement('span'); c.textContent = n; strip.appendChild(c); });
+                        col.appendChild(ghost);
+                        col.appendChild(strip);
+                        el.appendChild(col);
+                        statsStrips.push({ strip: strip, steps: cells.length - 1, cells: cells.length, item: itemIndex });
+                    });
+                });
+
+                // Center the four items on the VIEWPORT, not on whatever box the
+                // section ends up in: measure the first item's left and last item's
+                // right edge, and shift the grid by the difference (position:
+                // relative + left, so its transform stays free for the cover
+                // fade). Divided by --uiScale when ui-scale.css is scaling
+                // #scroll-container, since `left` is in unscaled layout px.
+                var statsGridEl = statsRow.querySelector('.stats-row-grid');
+                var centerStatsRow = function () {
+                    if (!statsGridEl || statsItems.length < 1) return;
+                    statsGridEl.style.position = 'relative';
+                    statsGridEl.style.left = '0px';
+                    var first = statsItems[0].getBoundingClientRect();
+                    var last = statsItems[statsItems.length - 1].getBoundingClientRect();
+                    var vwCenter = document.documentElement.clientWidth / 2;
+                    var diff = vwCenter - (first.left + last.right) / 2;
+                    var scale = 1;
+                    if (document.documentElement.classList.contains('ui-scale-fit')) {
+                        scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiScale')) || 1;
+                    }
+                    statsGridEl.style.left = (diff / scale).toFixed(1) + 'px';
+                };
+                centerStatsRow();
+                window.addEventListener('load', centerStatsRow);
+                window.addEventListener('resize', centerStatsRow);
+                if (document.fonts && document.fonts.ready) document.fonts.ready.then(centerStatsRow);
+                ScrollTrigger.addEventListener('refresh', centerStatsRow);
+
+                var statsPlayed = false;
+                var playStats = function () {
+                    if (statsPlayed) return;
+                    statsPlayed = true;
+                    gsap.to(statsItems, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.0, ease: 'power3.out', stagger: 0.12 });
+                    statsStrips.forEach(function (s, i) {
+                        gsap.fromTo(s.strip, { yPercent: 0 }, {
+                            yPercent: -100 * s.steps / s.cells,
+                            duration: 2.2,
+                            ease: 'expo.out',
+                            delay: 0.1 + s.item * 0.12 + (i % 2) * 0.08
+                        });
+                    });
+                };
+                ScrollTrigger.create({ trigger: statsRow, start: 'top 80%', once: true, onEnter: playStats });
+
+                // Hold #about AND the row together once the numbers reach the
+                // viewport center, then let #works (next sibling, z-index:2,
+                // solid bg) slide up over both as one block.
+                //  - Hold: #stats-row's own padding-bottom (fede.css) is empty
+                //    space that scrolls by underneath while the numbers stay put,
+                //    so #works arrives late instead of covering them right away.
+                //  - Two pins sharing the exact same start/end (instead of wrapping
+                //    both in a new element) so neither section's markup or
+                //    existing triggers change. pinSpacing:false: no extra scroll.
+                //  - Cover fade is its own trigger keyed off #works actually
+                //    entering, so nothing fades during the hold. Set on inner
+                //    children, never on the pinned nodes' own transform.
+                var statsGrid = statsRow.querySelector('.stats-row-grid');
+                var aboutSection = document.getElementById('about');
+                var aboutInner = aboutSection ? aboutSection.querySelector('.tt-section-inner') : null;
+                var worksSection = document.getElementById('works');
+                var fadeTargets = [statsGrid, aboutInner].filter(Boolean);
+                var applyCoverFade = function (p) {
+                    fadeTargets.forEach(function (el) {
+                        el.style.filter = 'blur(' + (p * 24) + 'px)';
+                        el.style.opacity = 1 - p;
+                        el.style.transform = 'translateY(' + (p * -100) + 'px)';
+                    });
+                };
+                if (statsGrid && worksSection) {
+                    var statsHoldST = ScrollTrigger.create({
+                        trigger: statsGrid,
+                        start: 'center center',
+                        endTrigger: worksSection,
+                        end: 'top top',
+                        pin: statsRow,
+                        pinType: 'transform',
+                        pinSpacing: false
+                    });
+                    if (aboutSection) {
+                        ScrollTrigger.create({
+                            trigger: aboutSection,
+                            start: function () { return statsHoldST.start; },
+                            end: function () { return statsHoldST.end; },
+                            pin: true,
+                            pinType: 'transform',
+                            pinSpacing: false
+                        });
+                    }
+                    ScrollTrigger.create({
+                        trigger: worksSection,
+                        start: 'top bottom',
+                        end: 'top 25%',
+                        scrub: true,
+                        onUpdate: function (self) { applyCoverFade(self.progress); }
                     });
                 }
             }
         }
-        } catch (e) { console.error('[anim] stats pin cycler failed:', e); }
+        } catch (e) { console.error('[anim] stats row failed:', e); }
 
         try {
         if (window.innerWidth > 768) {

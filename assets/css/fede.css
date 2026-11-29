@@ -371,10 +371,7 @@ footer .btn:hover { color: var(--color-fede-orange); }
 .tt-logo a img:last-child { filter: brightness(1); }
 .tt-main-menu { transition: all 1s ease; }
 
-/* HOME: pinned stats cycler (desktop/UW only) */
-@media (min-width: 2560px) {
-  #about { margin-bottom: -200px; }
-}
+/* HOME: stats row (desktop/UW only) */
 /* The resting gap above the "A Few Of Them" pill (after the scroll-linked
    reveal finishes and opacity settles at 1) is padding-bottom minus #works'
    own fixed spacing above the pill — so it has to be sized as a percentage
@@ -388,90 +385,66 @@ footer .btn:hover { color: var(--color-fede-orange); }
    part of this feature — so this is split at that same breakpoint rather
    than smoothed over, since the underlying geometry itself isn't smooth
    there either. Measured offset ≈74px below 2560px, ≈307px at/above it. */
-#stats-pin { position: relative; padding: 0 0 clamp(220px, calc(20vh + 80px), 500px) 0 !important; }
-@media (min-width: 2560px) {
-  #stats-pin { padding-bottom: clamp(450px, calc(20vh + 310px), 750px) !important; }
-}
+/* Compact: the row gets held in place (pinSpacing:false, see
+   home-load-animations.js) while #works (z-index:2, solid bg) slides up over
+   it, so the big reserved gap below is no longer needed. */
+/* padding-bottom is the HOLD: while the row is pinned at the viewport
+   center, this empty space scrolls by underneath before #works arrives. */
+#stats-row { position: relative; z-index: 1; padding: clamp(100px, 12vh, 220px) 0 60vh 0 !important; }
 @media (min-width: 961px) {
   #works { box-shadow: 0 -80px 140px -60px rgba(0, 0, 0, 0.03); }
 }
-.stats-pin-inner {
-  position: relative;
-  height: 100vh;
-}
-.stats-pin-content {
-  position: absolute;
-  inset: 0;
+/* Stats row: the four numbers read together at a glance (no pin, no snap).
+   Each item reveals with the same opacity/y/blur stagger the services grid
+   uses, and its number counts up once (home-load-animations.js). */
+.stats-row-grid {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 60px;
+  gap: clamp(64px, 7vw, 200px);
 }
-.stats-pin-stage {
+.stats-row-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+/* Odometer digits (built by home-load-animations.js): an invisible copy of
+   the final digit sets each column's width, so nothing reflows while the
+   strip rolls. */
+.stats-row-digit {
   position: relative;
-  display: grid;
+  display: inline-block;
+  overflow: hidden;
+  height: 1em;
+  vertical-align: top;
 }
-.stats-pin-bar {
+.stats-row-digit-ghost { visibility: hidden; }
+.stats-row-digit-strip {
   position: absolute;
-  /* Sits exactly 24px right of the number's own fixed-width column edge —
-     constant for every stat, since .stats-pin-num is right-aligned inside
-     that fixed column instead of shrink-wrapping to its own text. */
-  left: 344px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 2px;
-  height: 60px;
-  background: var(--color-fede-orange);
-  z-index: 2;
-  pointer-events: none;
-}
-.stats-pin-heading {
-  position: absolute;
-  top: calc(50% - 130px);
-  left: 50%;
-  transform: translate(-50%, -100%);
-  font-family: 'PP Telegraf', sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.4em;
-  line-height: 1.5;
-  text-align: center;
-  color: var(--color-fede-fv);
-  white-space: nowrap;
-}
-.stats-pin-item {
-  grid-column: 1;
-  grid-row: 1;
-  display: grid;
-  /* Fixed column widths (not content-driven): col1 comfortably fits the
-     widest number ("100%") and .stats-pin-num is right-aligned inside it,
-     so its right edge — and therefore its distance to the bar — never
-     changes between stats. */
-  grid-template-columns: 320px 240px;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  opacity: 0;
+  will-change: transform;
 }
-.stats-pin-item[data-stat="0"] { opacity: 1; }
-.stats-pin-num {
+.stats-row-digit-strip > span { display: block; height: 1em; line-height: 1em; }
+.stats-row-num {
   font-family: "PP Telegraf", sans-serif;
   font-weight: 800;
   font-size: 140px;
-  line-height: 0.9;
+  line-height: 1;
   color: var(--color-fede-fv);
-  justify-self: end;
-  transform: translateY(12px);
+  white-space: nowrap;
 }
-@media (min-resolution: 2dppx) and (max-width: 2559px) {
-  .stats-pin-num { font-size: 120px; }
+@media (max-width: 2559px) {
+  .stats-row-num { font-size: clamp(72px, 7.2vw, 120px); }
 }
-/* Normal desktop only (not Retina, which already has its own 120px rule
-   above, and not UW, excluded by the max-width ceiling) — same 120px value
-   requested for this range too. */
-@media (min-width: 769px) and (max-width: 2559px) and (max-resolution: 1.99dppx) {
-  .stats-pin-num { font-size: 120px; }
-}
-.stats-pin-label {
+.stats-row-label {
+  position: relative;
+  margin-top: 28px;
+  padding-top: 20px;
   font-family: "PP Telegraf", sans-serif;
   font-weight: 400;
   font-size: var(--fv-body);
@@ -479,33 +452,16 @@ footer .btn:hover { color: var(--color-fede-orange); }
   text-transform: uppercase;
   color: var(--color-fede-fv);
   line-height: 1.5;
-  justify-self: start;
-  /* Text starts exactly 24px past the bar's own right edge, same 24px the
-     number keeps on the other side — offset is relative to col2's own
-     start (wherever col1 ends), so it's correct regardless of col1's width:
-     bar_left - col1_width = 24 always, then + bar's 2px + the 24px gap =
-     50px from col2's start to the text. */
-  padding-left: 50px;
 }
-.stats-pin-side-label {
-  font-family: "PP Telegraf", sans-serif;
-  font-weight: 400;
-  font-size: var(--fv-body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-fede-fv);
-}
-.stats-pin-counter {
-  font-family: "PP Telegraf", sans-serif;
-  font-weight: 400;
-  font-size: var(--fv-body);
-  letter-spacing: 0.1em;
-  color: var(--color-fede-fv);
-  font-variant-numeric: tabular-nums;
-}
-.stats-pin-counter #stats-pin-counter-current {
-  color: var(--color-fede-orange);
-  transition: color 0.3s ease;
+/* Orange accent carried over from the old pin's vertical bar. */
+.stats-row-label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 32px;
+  height: 2px;
+  background: var(--color-fede-orange);
 }
 
 .brands-carru-label {
