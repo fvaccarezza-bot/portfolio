@@ -139,7 +139,7 @@ window.addEventListener('load', () => {
         if (window.innerWidth <= 768) return; // mobile: these targets are display:none, do not request desktop assets
         var img = document.getElementById('footer-orange-img');
         if (!img) return;
-        img.src = './assets/images/home/desk-footer-orange-main.png';
+        img.src = './assets/images/home/desk-footer-orange-main.webp';
     }
     swapFooterOrangeSVG();
     window.addEventListener('resize', swapFooterOrangeSVG);
@@ -151,14 +151,14 @@ window.addEventListener('load', () => {
             var src = img.getAttribute('src');
             if (!src) return; // not hydrated (mobile) — nothing to swap
             if (isUW) {
-                img.setAttribute('src', src.replace(/sticker(\d+)(rt)?\.png/, 'sticker$1uw.png'));
+                img.setAttribute('src', src.replace(/sticker(\d+)(rt)?\.webp/, 'sticker$1uw.webp'));
                 img.removeAttribute('srcset');
             } else {
-                var base = src.replace(/sticker(\d+)uw\.png/, 'sticker$1.png');
+                var base = src.replace(/sticker(\d+)uw\.webp/, 'sticker$1.webp');
                 img.setAttribute('src', base);
-                var m = base.match(/sticker(\d+)\.png/);
+                var m = base.match(/sticker(\d+)\.webp/);
                 if (m && stickerRtMissing.indexOf(parseInt(m[1], 10)) === -1) {
-                    img.setAttribute('srcset', base + ' 1x, ' + base.replace(/sticker(\d+)\.png/, 'sticker$1rt.png') + ' 3x');
+                    img.setAttribute('srcset', base + ' 1x, ' + base.replace(/sticker(\d+)\.webp/, 'sticker$1rt.webp') + ' 3x');
                 } else {
                     img.removeAttribute('srcset');
                 }

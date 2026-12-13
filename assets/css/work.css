@@ -81,7 +81,7 @@ body.work footer .btn {
   color: var(--color-fede-fv);
   width: 341px;
   margin-bottom: 36px;
-  background-image: url(../images/home/talk-buttons.png);
+  background-image: url(../images/home/talk-buttons.webp);
 }
 body.work footer .btn:hover {
   background: var(--color-fede-fv);
