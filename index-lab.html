@@ -2411,18 +2411,30 @@ document.addEventListener('click', function(e) {
                    HOLD = cuánto queda quieta antes del zoom;
                    ZOOM = cuánto dura el zoom a la A;
                    GROW = cuánto sigue creciendo Extra después del zoom;
-                   EX_START = en qué punto del zoom (0..1) aparece Extra;
-                   EX_MIN = tamaño de Extra cuando aparece (1 = tamaño real).
+                   EX_FROM = tamaño de la foto de Extra (detrás de la A) al arrancar el
+                   zoom; llega a 1 (tamaño real) al final.
                    BOTTOM_GAP = aire debajo de los botones mientras está quieta;
                    TOP_GAP = aire mínimo arriba de la frase (pantallas bajas).
                    A_X / A_Y = centro del hueco de la "A" dentro de services-2.svg
                    (1106x134); A_R = radio aproximado de ese hueco. */
-                var HOLD = 0.35, ZOOM = 1.3, GROW = 0.9, EX_START = 0.65, EX_MIN = 0.12;
+                var HOLD = 0.35, ZOOM = 1.3, GROW = 0.6, EX_FROM = 0.6;
+                // Vértices del hueco triangular de la A en services-2.svg (medidos
+                // renderizándolo; apenas agrandados para tapar el borde suavizado).
+                var A_TRI = [[546.9, 41.4], [559.05, 76.45], [534.85, 76.45]];
                 var BOTTOM_GAP = 40, TOP_GAP = 40;
                 var A_X = 546.5 / 1106, A_Y = 64 / 134, A_R = 7 / 1106;
 
                 var s = 1, hold = 0, zoom = 0, grow = 0, extra = 0, baseMB = 0;
                 var Ox = 0, Oy = 0, Zmax = 1, y = 0, btnOff = 0, topOff = 0, frameOff = 0;
+                var triD = [[0, 0], [0, 0], [0, 0]], Px = 0, Py = 0, fbCx = 0;
+                // ¿El triángulo ya cubre todo el rectángulo w x h? (las 4 esquinas adentro)
+                function triCovers(p, w, h) {
+                    function side(a, b, x, yy) { return (b[0] - a[0]) * (yy - a[1]) - (b[1] - a[1]) * (x - a[0]); }
+                    return [[0, 0], [w, 0], [0, h], [w, h]].every(function (c) {
+                        var s1 = side(p[0], p[1], c[0], c[1]), s2 = side(p[1], p[2], c[0], c[1]), s3 = side(p[2], p[0], c[0], c[1]);
+                        return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+                    });
+                }
                 var lineSTs = [];
                 function findLineSTs() {
                     lineSTs = ScrollTrigger.getAll().filter(function (st) { return st.trigger === phrase && st.vars.scrub; });
@@ -2500,7 +2512,7 @@ document.addEventListener('click', function(e) {
                         if (btns) btnOff = btns.getBoundingClientRect().bottom - cTop - y * s;
                         topOff = line1.getBoundingClientRect().top - cTop - y * s;
                     }
-                    if (frameBox) { var fb = frameBox.getBoundingClientRect(); frameOff = (fb.top + fb.bottom) / 2 - cTop; }
+                    if (frameBox) { var fb = frameBox.getBoundingClientRect(); frameOff = (fb.top + fb.bottom) / 2 - cTop; fbCx = (fb.left + fb.right) / 2; }
                     // Se frena cuando entran los botones enteros (o antes, si la frase ya
                     // estaría por salirse arriba).
                     var uTop = (TOP_GAP - (kTop + topOff - off * k)) / s;
@@ -2524,7 +2536,14 @@ document.addEventListener('click', function(e) {
                         var px = pr.left + (lx + line2.offsetWidth * A_X) * q;
                         var py = pr.top + (ly + line2.offsetHeight * A_Y) * q;
                         Ox = (px - sr.left) / s; Oy = (py - sr.top) / s;
+                        // Vértices del triángulo de la A, relativos al centro del zoom (en
+                        // pantalla): durante el zoom cada punto queda en P + d * z.
+                        triD = A_TRI.map(function (v) {
+                            return [pr.left + (lx + line2.offsetWidth * v[0] / 1106) * q - px,
+                                    pr.top + (ly + line2.offsetHeight * v[1] / 134) * q - py];
+                        });
                         py = kTop + (py - cTop) - off * k; // a pantalla
+                        Px = px; Py = py;
                         var r = Math.max(1, line2.offsetWidth * q * A_R);
                         var far = Math.max(Math.hypot(px, py), Math.hypot(iw - px, py), Math.hypot(px, ih - py), Math.hypot(iw - px, ih - py));
                         Zmax = far / r * 1.15;
@@ -2541,24 +2560,37 @@ document.addEventListener('click', function(e) {
                         else withEl.style.setProperty('opacity', (0.8 * (1 - clamp01((y - hold) / (zoom * 0.12)))).toFixed(3), 'important');
                     }
 
-                    // Extra: aparece chiquito en el centro al llegar adentro de la A y crece
-                    // con el scroll; queda en el centro hasta que su lugar real lo alcanza.
+                    // Extra detrás de la A: queda en el centro de la pantalla y se ve SOLO a
+                    // través del hueco triangular (clip-path que sigue al zoom). El triángulo
+                    // crece y va mostrando más foto; cuando ya cubre todo el recuadro se saca
+                    // el recorte. La foto, mientras, se acerca de EX_FROM a su tamaño real
+                    // (más lento que la A: da profundidad). Queda en el centro hasta que su
+                    // lugar real la alcanza y ahí sigue la página.
                     if (frame) {
-                        var eStart = hold + zoom * EX_START;
-                        var e = clamp01((y - eStart) / (extra - eStart));
-                        if (y <= 0) {
-                            frame.style.translate = ''; frame.style.scale = ''; frame.style.opacity = '';
-                            if (exSec) exSec.style.background = '';
+                        var e = clamp01((y - hold) / (extra - hold));
+                        if (y <= hold) {
+                            frame.style.translate = ''; frame.style.scale = ''; frame.style.clipPath = '';
+                            frame.style.opacity = y > 0 ? '0' : '';
+                            if (exSec) exSec.style.background = y > 0 ? 'transparent' : '';
                         } else {
                             // su fondo taparía el zoom (queda encima de Services)
                             if (exSec) exSec.style.background = 'transparent';
                             var natY = kTop + frameOff - off * k;
                             var ty = Math.min(0, (ih / 2 - natY) / s);
-                            var fsc = Math.pow(EX_MIN, 1 - e);
+                            var fsc = EX_FROM + (1 - EX_FROM) * smooth(e);
                             frame.style.translate = '0px ' + ty.toFixed(1) + 'px';
                             frame.style.scale = e >= 1 ? '' : fsc.toFixed(4);
-                            frame.style.opacity = e > 0 ? clamp01(e / 0.08).toFixed(3) : '0';
-                            if (e > 0) playExtraIntro();
+                            frame.style.opacity = '';
+                            playExtraIntro();
+                            // triángulo en coordenadas propias del recuadro (antes de su
+                            // translate/scale, que es como mide clip-path)
+                            var fw = frame.offsetWidth, fh = frame.offsetHeight;
+                            var Cx = fbCx, Cy = natY + ty * s, ks = s * fsc;
+                            var pts = triD.map(function (d) {
+                                return [(Px + d[0] * z - Cx) / ks + fw / 2, (Py + d[1] * z - Cy) / ks + fh / 2];
+                            });
+                            frame.style.clipPath = (t >= 1 || triCovers(pts, fw, fh)) ? '' :
+                                'polygon(' + pts.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(',') + ')';
                         }
                     }
                 }
