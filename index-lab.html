@@ -1915,6 +1915,57 @@ document.addEventListener('click', function(e) {
                 </div>
             </div>
 
+            <!-- LAB Stats: textos de abajo alineados a la izquierda y, con el cursor
+                 encima, cada carácter del número hace un "flip" (ver el script). -->
+            <style>
+            #stats-row .stats-row-item { align-items: flex-start; text-align: left; }
+            #stats-row .stats-row-label::before { left: 0; right: auto; }
+            /* "+" y "K" son <span> en línea: para poder girarlos tienen que ser
+               inline-block, alineados igual que las columnas de cifras (arriba, 1em). */
+            #stats-row .stats-row-num > span { display: inline-block; vertical-align: top; height: 1em; line-height: 1em; backface-visibility: hidden; }
+            #stats-row .stats-row-label::before { transition: width .45s cubic-bezier(.22, 1, .36, 1); }
+            #stats-row .stats-row-item:hover .stats-row-label::before { width: 100%; }
+            </style>
+            <script>
+            /* Hover: flip del número, como una paleta de cartel de aeropuerto. Cada
+               carácter se pliega hacia atrás hasta quedar de canto y vuelve desde el otro
+               lado hasta su lugar (nunca se ve el revés espejado), uno detrás del otro.
+               No cambia ninguna cifra. Las cifras las arma home-load-animations.js;
+               acá solo se giran.
+               AJUSTES: OUT = duración del pliegue (s); IN = de la vuelta (s);
+               STAG = desfase entre caracteres (s). */
+            window.addEventListener('load', function () {
+                var tries = 0;
+                (function init() {
+                    if (!window.gsap) { if (tries++ < 100) setTimeout(init, 100); return; }
+                    if (window.innerWidth <= 768) return;
+                    var row = document.getElementById('stats-row');
+                    if (!row) return;
+                    var OUT = 0.18, IN = 0.42, STAG = 0.06;
+                    row.querySelectorAll('.stats-row-item').forEach(function (item) {
+                        var busy = false;
+                        item.addEventListener('mouseenter', function () {
+                            if (busy) return;
+                            // Se buscan acá y no al arrancar: los caracteres se arman después
+                            // de que corre este script.
+                            var num = item.querySelector('.stats-row-num');
+                            var chars = num ? Array.prototype.slice.call(num.children) : [];
+                            if (!chars.length) return;
+                            var strip = num.querySelector('.stats-row-digit-strip');
+                            if (strip && gsap.isTweening(strip)) return; // todavía en la entrada
+                            busy = true;
+                            var tl = gsap.timeline({ onComplete: function () { gsap.set(chars, { clearProps: 'transform' }); busy = false; } });
+                            chars.forEach(function (ch, i) {
+                                tl.set(ch, { transformPerspective: 400, transformOrigin: '50% 50%' }, 0)
+                                  .to(ch, { rotationX: -90, duration: OUT, ease: 'power2.in' }, i * STAG)
+                                  .set(ch, { rotationX: 90 }, i * STAG + OUT)
+                                  .to(ch, { rotationX: 0, duration: IN, ease: 'back.out(1.6)' }, i * STAG + OUT);
+                            });
+                        });
+                    });
+                })();
+            });
+            </script>
             <div id="stats-row" class="tt-section mob-no">
                 <div class="stats-row-grid">
                     <div class="stats-row-item">
@@ -1935,7 +1986,6 @@ document.addEventListener('click', function(e) {
                     </div>
                 </div>
             </div>
-
             <div id="works" class="tt-section">
                 <div class="bg-vectors" id="bg-vectors-3"><div class="pos top-left"><img src="./assets/svg/bg-lines/bg-lines3.svg" alt="" /></div></div>
                 <div class="desk-works-phrase mob-no">
@@ -2322,6 +2372,204 @@ document.addEventListener('click', function(e) {
                 <img id="mob-stickers-img" src="./assets/images/home/mob-stickers.webp" alt="" style="display:block;width:380px;max-width:92vw;height:auto;" />
             </div>
 
+        <style>
+        /* Sólo durante el zoom (no en la pausa): se congelan el agrandado, el vaivén
+           y los ecos de tinta, porque con el zoom 1px de movimiento se nota muchísimo. */
+        .services-big.lab-frozen .sb-line-hover, .services-big.lab-frozen .sb-line-sway { transform: none !important; transition: none !important; }
+        .services-big.lab-frozen #services-with-echo-a, .services-big.lab-frozen #services-with-echo-b { opacity: 0 !important; }
+        </style>
+        <!-- ═══ LAB: Frase de Services quieta + zoom a la "A" + entrada de Extra ═══════
+             Cuando entran la frase "HELPING YOU RISE ABOVE THE CURRENT." y los botones
+             de abajo, la sección queda quieta un momento (con sus hovers andando);
+             después la cámara hace zoom al hueco de la "A" de ABOVE. Al llegar adentro
+             de la A aparece Extra chiquito en el centro de la pantalla y crece con el
+             scroll hasta su tamaño real; ahí se suelta y sigue la página.
+             Para sacarlo: borrar este <style> + <script>. -->
+        <script>
+        window.addEventListener('load', function () {
+            var tries = 0;
+            (function init() {
+                var sb = window.Scrollbar && Scrollbar.get(document.getElementById('scroll-container'));
+                if (!sb || !window.gsap || !window.ScrollTrigger) { if (tries++ < 100) setTimeout(init, 100); return; }
+                if (window.innerWidth <= 768) return;
+                var sec = document.getElementById('services');
+                var stage = sec && sec.querySelector('.tt-section-inner');
+                var phrase = stage && stage.querySelector('.services-big');
+                var line1 = phrase && phrase.querySelector('.sb-line1');
+                var line2 = phrase && phrase.querySelector('.sb-line2');
+                var btns = stage && stage.querySelector('.services-btns');
+                var withEl = phrase && phrase.querySelector('#services-with');
+                var exSec = document.getElementById('extra-section');
+                var frame = document.getElementById('deck-guidelines-frame');
+                var frameBox = frame && frame.parentElement;
+                if (!line1 || !line2) return;
+                // El zoom se calcula desde la esquina superior izquierda del stage.
+                stage.style.transformOrigin = '0 0';
+                if (frame) frame.style.transformOrigin = '50% 50%';
+
+                /* AJUSTES (en pantallas de scroll):
+                   HOLD = cuánto queda quieta antes del zoom;
+                   ZOOM = cuánto dura el zoom a la A;
+                   GROW = cuánto sigue creciendo Extra después del zoom;
+                   EX_START = en qué punto del zoom (0..1) aparece Extra;
+                   EX_MIN = tamaño de Extra cuando aparece (1 = tamaño real).
+                   BOTTOM_GAP = aire debajo de los botones mientras está quieta;
+                   TOP_GAP = aire mínimo arriba de la frase (pantallas bajas).
+                   A_X / A_Y = centro del hueco de la "A" dentro de services-2.svg
+                   (1106x134); A_R = radio aproximado de ese hueco. */
+                var HOLD = 0.35, ZOOM = 1.3, GROW = 0.9, EX_START = 0.65, EX_MIN = 0.12;
+                var BOTTOM_GAP = 40, TOP_GAP = 40;
+                var A_X = 546.5 / 1106, A_Y = 64 / 134, A_R = 7 / 1106;
+
+                var s = 1, hold = 0, zoom = 0, grow = 0, extra = 0, baseMB = 0;
+                var Ox = 0, Oy = 0, Zmax = 1, y = 0, btnOff = 0, topOff = 0, frameOff = 0;
+                var lineSTs = [];
+                function findLineSTs() {
+                    lineSTs = ScrollTrigger.getAll().filter(function (st) { return st.trigger === phrase && st.vars.scrub; });
+                }
+                // Los movimientos de las líneas al bajar (home-load-animations.js) se pausan
+                // mientras la sección está quieta (si no, la frase no queda quieta).
+                var paused = false;
+                function setPaused(v) {
+                    if (v === paused) return;
+                    paused = v;
+                    // se buscan recién acá: home-load-animations.js los crea después del load
+                    if (v) findLineSTs();
+                    if (v) lineSTs.forEach(function (st) { st.disable(false); });
+                    // Al reactivarlas recalculan su inicio/fin: no puede ser dentro del scroll,
+                    // porque theme.js tiene a #content-wrap corrido en ese instante (salto).
+                    else queueMicrotask(function () { if (!paused) lineSTs.forEach(function (st) { st.enable(false); }); }); // false: sin volver las líneas a su inicio
+                }
+                // Las entradas de Extra (título, foto) se disparan normalmente cuando llega
+                // a la pantalla por su lugar; acá aparece antes, así que se disparan a mano.
+                var exPlayed = false;
+                function playExtraIntro() {
+                    if (exPlayed) return; exPlayed = true;
+                    ScrollTrigger.getAll().forEach(function (st) {
+                        if (st.trigger === frame && !st.vars.scrub && st.animation) st.animation.play();
+                    });
+                }
+
+                // Medidas: theme.js le pone a #content-wrap un translateY momentáneo dentro
+                // del mismo scroll (lo vuelve a 0 un listener después), y el DOM puede ir
+                // atrasado respecto del offset; por eso todo se mide RELATIVO al contenido
+                // de smooth-scrollbar y se pasa a pantalla con el offset.
+                function contentTop() {
+                    var cw = document.getElementById('content-wrap');
+                    var cwY = cw ? new DOMMatrix(getComputedStyle(cw).transform).m42 : 0;
+                    return sb.contentEl.getBoundingClientRect().top + cwY;
+                }
+                function scrollK() {
+                    var sc = document.getElementById('scroll-container');
+                    return sc.offsetWidth ? sc.getBoundingClientRect().width / sc.offsetWidth : 1;
+                }
+
+                function layout() {
+                    stage.style.transform = '';
+                    stage.style.marginBottom = '';
+                    s = stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
+                    var vh = window.innerHeight / s;
+                    hold = Math.round(vh * HOLD); zoom = Math.round(vh * ZOOM); grow = Math.round(vh * GROW);
+                    extra = hold + zoom + grow;
+                    baseMB = parseFloat(getComputedStyle(stage).marginBottom) || 0;
+                    y = 0; // el transform se acaba de limpiar
+                    stage.style.marginBottom = (baseMB + extra) + 'px';
+                    // Que Extra llegue a su lugar real (centrado) justo cuando termina:
+                    // se ajusta el aire debajo de Services para que así sea.
+                    if (frameBox && btns) {
+                        var bB = btns.getBoundingClientRect().bottom, fr = frameBox.getBoundingClientRect();
+                        var D = (fr.top + fr.bottom) / 2 - bB;
+                        var Dw = extra * s - window.innerHeight / 2 + BOTTOM_GAP;
+                        stage.style.marginBottom = Math.max(0, baseMB + extra + (Dw - D) / s) + 'px';
+                    }
+                    findLineSTs();
+                    update();
+                }
+                function smooth(t) { return t * t * (3 - 2 * t); }
+                function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+                function update(status) {
+                    var off = status ? status.offset.y : sb.offset.y;
+                    var k = scrollK(), cTop = contentTop();
+                    var kTop = sb.containerEl.getBoundingClientRect().top;
+                    var ih = window.innerHeight, iw = window.innerWidth;
+                    // Referencias (posición en el contenido, sin nuestro corrimiento): el
+                    // fondo de los botones y el tope de la frase. Con el zoom puesto ya no
+                    // se pueden medir; la sección no se mueve, así que se reusan.
+                    // (se toman al empezar la pausa: así nada de adentro la hace temblar)
+                    if (y <= 0) {
+                        if (btns) btnOff = btns.getBoundingClientRect().bottom - cTop - y * s;
+                        topOff = line1.getBoundingClientRect().top - cTop - y * s;
+                    }
+                    if (frameBox) { var fb = frameBox.getBoundingClientRect(); frameOff = (fb.top + fb.bottom) / 2 - cTop; }
+                    // Se frena cuando entran los botones enteros (o antes, si la frase ya
+                    // estaría por salirse arriba).
+                    var uTop = (TOP_GAP - (kTop + topOff - off * k)) / s;
+                    var u = btns ? Math.max((ih - BOTTOM_GAP - (kTop + btnOff - off * k)) / s, uTop) : uTop;
+                    y = Math.max(0, Math.min(extra, u));
+                    setPaused(y > 0);
+                    var t = smooth(clamp01((y - hold) / zoom));
+                    phrase.classList.toggle('lab-frozen', t > 0);
+
+                    if (t === 0) {
+                        // Hueco de la A, medido con la caja de la línea SIN el vaivén ni el
+                        // agrandado del hover (en el zoom se congelan; si no, la A se corre).
+                        stage.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)';
+                        var pr = phrase.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+                        var q = phrase.offsetWidth ? pr.width / phrase.offsetWidth : 1;
+                        // Posición de la línea dentro de la frase sumando toda la cadena (con el
+                        // hover puesto, el wrapper con transform pasa a ser el offsetParent).
+                        var lx = 0, ly = 0, el = line2;
+                        while (el && el !== phrase) { lx += el.offsetLeft; ly += el.offsetTop; el = el.offsetParent; }
+                        ly += parseFloat(gsap.getProperty(line2, 'y')) || 0;
+                        var px = pr.left + (lx + line2.offsetWidth * A_X) * q;
+                        var py = pr.top + (ly + line2.offsetHeight * A_Y) * q;
+                        Ox = (px - sr.left) / s; Oy = (py - sr.top) / s;
+                        py = kTop + (py - cTop) - off * k; // a pantalla
+                        var r = Math.max(1, line2.offsetWidth * q * A_R);
+                        var far = Math.max(Math.hypot(px, py), Math.hypot(iw - px, py), Math.hypot(px, ih - py), Math.hypot(iw - px, ih - py));
+                        Zmax = far / r * 1.15;
+                    }
+                    // Escala exponencial: el acercamiento se siente parejo y "se acelera".
+                    var z = Math.pow(Zmax, t);
+                    stage.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0) translate(' + Ox.toFixed(2) + 'px,' + Oy.toFixed(2) + 'px) scale(' + z.toFixed(4) + ') translate(' + (-Ox).toFixed(2) + 'px,' + (-Oy).toFixed(2) + 'px)';
+                    // Ya adentro de la A la sección no se ve (pantalla = fondo): se apaga.
+                    stage.style.opacity = t >= 1 ? '0' : '';
+                    // "WITH GOOD REASON": normal en la pausa; se apaga al arrancar el zoom
+                    // (pasa por encima de la A y taparía el hueco).
+                    if (withEl) {
+                        if (y <= hold) withEl.style.removeProperty('opacity');
+                        else withEl.style.setProperty('opacity', (0.8 * (1 - clamp01((y - hold) / (zoom * 0.12)))).toFixed(3), 'important');
+                    }
+
+                    // Extra: aparece chiquito en el centro al llegar adentro de la A y crece
+                    // con el scroll; queda en el centro hasta que su lugar real lo alcanza.
+                    if (frame) {
+                        var eStart = hold + zoom * EX_START;
+                        var e = clamp01((y - eStart) / (extra - eStart));
+                        if (y <= 0) {
+                            frame.style.translate = ''; frame.style.scale = ''; frame.style.opacity = '';
+                            if (exSec) exSec.style.background = '';
+                        } else {
+                            // su fondo taparía el zoom (queda encima de Services)
+                            if (exSec) exSec.style.background = 'transparent';
+                            var natY = kTop + frameOff - off * k;
+                            var ty = Math.min(0, (ih / 2 - natY) / s);
+                            var fsc = Math.pow(EX_MIN, 1 - e);
+                            frame.style.translate = '0px ' + ty.toFixed(1) + 'px';
+                            frame.style.scale = e >= 1 ? '' : fsc.toFixed(4);
+                            frame.style.opacity = e > 0 ? clamp01(e / 0.08).toFixed(3) : '0';
+                            if (e > 0) playExtraIntro();
+                        }
+                    }
+                }
+                sb.addListener(update);
+                window.addEventListener('resize', layout);
+                layout();
+                ScrollTrigger.refresh();
+            })();
+        });
+        </script>
+
         <div id="trusted-by-section" class="tt-section mob-no" style="display:none !important;position:relative;z-index:2;background:#F8F8F8;padding-top:40px !important;margin-top:-150px !important;">
             <div class="tt-section-inner tt-wrap">
                 <div class="tt-row" style="display:flex;flex-direction:column;align-items:center;" id="trusted-by-row">
@@ -2483,6 +2731,10 @@ document.addEventListener('click', function(e) {
                 <div class="stk-wrap" data-x="262" data-y="44" data-rot="8" style="transform:translate(0px,0px) rotate(8deg);"><img class="stk" data-dsrc="./assets/images/home/sticker11.webp" alt="" /></div>
                 <div class="stk-wrap" data-x="288" data-y="-65" data-rot="10" style="transform:translate(0px,0px) rotate(10deg);"><img class="stk" data-dsrc="./assets/images/home/sticker13.webp" alt="" /></div>
                 <div class="stk-wrap" data-x="30" data-y="45" data-rot="6" style="transform:translate(0px,0px) rotate(6deg);"><img class="stk" data-dsrc="./assets/images/home/sticker15.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="168" data-y="-115" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker16.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="-36" data-y="40" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker17.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="164" data-y="79" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker18.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="-253" data-y="70" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker19.webp" alt="" /></div>
                 <div class="stk-wrap" data-x="0" data-y="0" data-rot="-5" data-bolsita="1" style="z-index:999;transform:translate(0px,0px) rotate(-5deg);pointer-events:none;"><img class="stk" data-dsrc="./assets/images/home/bag.webp" alt="" style="pointer-events:none;" /></div>
             </div>
         </div>
@@ -2607,7 +2859,6 @@ document.addEventListener('click', function(e) {
                 .footer-contact-links { display:grid; grid-template-columns:1fr 1fr 1fr; width:100%; align-items:center; padding-bottom:24px; letter-spacing:0.5em; font-size:var(--fv-caps); position:relative; z-index:10; box-sizing:border-box; }
                 .card a.media, .card .pgi-image-holder { position:relative; overflow:hidden; display:block; border-radius:10px !important; isolation:isolate; will-change:transform; }
                 .card:hover a.media, .card:hover .pgi-image-holder { border-radius:10px !important; }
-                .gallery:has(.card:hover) .card:not(:hover) { filter:blur(5px); }
                 .gallery .card { transition:filter 0.7s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.7s cubic-bezier(0.25,0.46,0.45,0.94); will-change:transform; }
                 /* Blur is the most expensive part of the hover effect to paint. Hinting
                    filter as a will-change candidate lets the browser pre-allocate a
@@ -2835,8 +3086,9 @@ document.addEventListener('click', function(e) {
         will-change: transform;
     }
     #works .gallery .card { flex: 0 0 auto; width: 1000px; }
+    /* Sin flotado en las cards (card-float del bloque de la galería) */
+    #works .gallery .card.in-view { animation: none !important; }
     #works .tt-section-inner { position: relative; will-change: transform; }
-
     /* Parallax de las fotos: la imagen es un poco más grande que su marco y se
        desplaza más lento que la card. Usa la propiedad `translate` (independiente
        de `transform`), así se suma al zoom 1.03 del hover sin heredar su transición. */
@@ -2853,6 +3105,14 @@ document.addEventListener('click', function(e) {
     #services { overflow-x: clip; } /* la frase corrida a la derecha no genera scroll lateral */
     /* Pelotita que se escapa del cursor y viaja en la punta del progress */
     .lab-ball { position: fixed; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #FF6600; mix-blend-mode: multiply; pointer-events: none; z-index: 999998; visibility: hidden; will-change: transform; }
+}
+/* UW: cards 20% más grandes (1200px).
+   UW: .tt-wrap centra a sus hijos (align-items:center) y el tope max-width:100%
+   de la línea ~180 solo corre <2560px, así que en UW la fila entera quedaba
+   centrada y desbordaba a la izquierda. Se alinea al inicio, como en desktop. */
+@media (min-width: 2560px) {
+    #works .gallery { align-self: flex-start; }
+    #works .gallery .card { width: 1200px; }
 }
 @media (max-width: 768px) { .lab-works-line { display: none; } }
 </style>
@@ -2887,7 +3147,6 @@ window.addEventListener('load', function () {
         var travel = 0, extra = 0, scale = 1, scrollK = 1, top0 = 0, trackH = 0;
         var cards = Array.prototype.slice.call(track.children);
         var N = cards.length;
-
         // Línea de progreso (SVG) de lado a lado de la pantalla, dentro del stage.
         // LINE_GAP: espacio entre las cards y la línea. LINE_H: alto del bloque
         // (línea + curva + flecha), se cuenta al centrar para que nunca se corte.
@@ -3171,5 +3430,6 @@ window.addEventListener('load', function () {
     })();
 });
 </script>
+
 </body>
 </html>
