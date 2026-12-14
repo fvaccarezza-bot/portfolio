@@ -1914,6 +1914,57 @@ document.addEventListener('click', function(e) {
                 </div>
             </div>
 
+            <!-- LAB Stats: textos de abajo alineados a la izquierda y, con el cursor
+                 encima, cada carácter del número hace un "flip" (ver el script). -->
+            <style>
+            #stats-row .stats-row-item { align-items: flex-start; text-align: left; }
+            #stats-row .stats-row-label::before { left: 0; right: auto; }
+            /* "+" y "K" son <span> en línea: para poder girarlos tienen que ser
+               inline-block, alineados igual que las columnas de cifras (arriba, 1em). */
+            #stats-row .stats-row-num > span { display: inline-block; vertical-align: top; height: 1em; line-height: 1em; backface-visibility: hidden; }
+            #stats-row .stats-row-label::before { transition: width .45s cubic-bezier(.22, 1, .36, 1); }
+            #stats-row .stats-row-item:hover .stats-row-label::before { width: 100%; }
+            </style>
+            <script>
+            /* Hover: flip del número, como una paleta de cartel de aeropuerto. Cada
+               carácter se pliega hacia atrás hasta quedar de canto y vuelve desde el otro
+               lado hasta su lugar (nunca se ve el revés espejado), uno detrás del otro.
+               No cambia ninguna cifra. Las cifras las arma home-load-animations.js;
+               acá solo se giran.
+               AJUSTES: OUT = duración del pliegue (s); IN = de la vuelta (s);
+               STAG = desfase entre caracteres (s). */
+            window.addEventListener('load', function () {
+                var tries = 0;
+                (function init() {
+                    if (!window.gsap) { if (tries++ < 100) setTimeout(init, 100); return; }
+                    if (window.innerWidth <= 768) return;
+                    var row = document.getElementById('stats-row');
+                    if (!row) return;
+                    var OUT = 0.18, IN = 0.42, STAG = 0.06;
+                    row.querySelectorAll('.stats-row-item').forEach(function (item) {
+                        var busy = false;
+                        item.addEventListener('mouseenter', function () {
+                            if (busy) return;
+                            // Se buscan acá y no al arrancar: los caracteres se arman después
+                            // de que corre este script.
+                            var num = item.querySelector('.stats-row-num');
+                            var chars = num ? Array.prototype.slice.call(num.children) : [];
+                            if (!chars.length) return;
+                            var strip = num.querySelector('.stats-row-digit-strip');
+                            if (strip && gsap.isTweening(strip)) return; // todavía en la entrada
+                            busy = true;
+                            var tl = gsap.timeline({ onComplete: function () { gsap.set(chars, { clearProps: 'transform' }); busy = false; } });
+                            chars.forEach(function (ch, i) {
+                                tl.set(ch, { transformPerspective: 400, transformOrigin: '50% 50%' }, 0)
+                                  .to(ch, { rotationX: -90, duration: OUT, ease: 'power2.in' }, i * STAG)
+                                  .set(ch, { rotationX: 90 }, i * STAG + OUT)
+                                  .to(ch, { rotationX: 0, duration: IN, ease: 'back.out(1.6)' }, i * STAG + OUT);
+                            });
+                        });
+                    });
+                })();
+            });
+            </script>
             <div id="stats-row" class="tt-section mob-no">
                 <div class="stats-row-grid">
                     <div class="stats-row-item">
@@ -1934,7 +1985,6 @@ document.addEventListener('click', function(e) {
                     </div>
                 </div>
             </div>
-
             <div id="works" class="tt-section">
                 <div class="bg-vectors" id="bg-vectors-3"><div class="pos top-left"><img src="./assets/svg/bg-lines/bg-lines3.svg" alt="" /></div></div>
                 <div class="desk-works-phrase mob-no">
@@ -2321,6 +2371,236 @@ document.addEventListener('click', function(e) {
                 <img id="mob-stickers-img" src="./assets/images/home/mob-stickers.webp" alt="" style="display:block;width:380px;max-width:92vw;height:auto;" />
             </div>
 
+        <style>
+        /* Sólo durante el zoom (no en la pausa): se congelan el agrandado, el vaivén
+           y los ecos de tinta, porque con el zoom 1px de movimiento se nota muchísimo. */
+        .services-big.lab-frozen .sb-line-hover, .services-big.lab-frozen .sb-line-sway { transform: none !important; transition: none !important; }
+        .services-big.lab-frozen #services-with-echo-a, .services-big.lab-frozen #services-with-echo-b { opacity: 0 !important; }
+        </style>
+        <!-- ═══ LAB: Frase de Services quieta + zoom a la "A" + entrada de Extra ═══════
+             Cuando entran la frase "HELPING YOU RISE ABOVE THE CURRENT." y los botones
+             de abajo, la sección queda quieta un momento (con sus hovers andando);
+             después la cámara hace zoom al hueco de la "A" de ABOVE. Al llegar adentro
+             de la A aparece Extra chiquito en el centro de la pantalla y crece con el
+             scroll hasta su tamaño real; ahí se suelta y sigue la página.
+             Para sacarlo: borrar este <style> + <script>. -->
+        <script>
+        window.addEventListener('load', function () {
+            var tries = 0;
+            (function init() {
+                var sb = window.Scrollbar && Scrollbar.get(document.getElementById('scroll-container'));
+                if (!sb || !window.gsap || !window.ScrollTrigger) { if (tries++ < 100) setTimeout(init, 100); return; }
+                if (window.innerWidth <= 768) return;
+                var sec = document.getElementById('services');
+                var stage = sec && sec.querySelector('.tt-section-inner');
+                var phrase = stage && stage.querySelector('.services-big');
+                var line1 = phrase && phrase.querySelector('.sb-line1');
+                var line2 = phrase && phrase.querySelector('.sb-line2');
+                var btns = stage && stage.querySelector('.services-btns');
+                var withEl = phrase && phrase.querySelector('#services-with');
+                var exSec = document.getElementById('extra-section');
+                var frame = document.getElementById('deck-guidelines-frame');
+                var frameBox = frame && frame.parentElement;
+                if (!line1 || !line2) return;
+                // El zoom se calcula desde la esquina superior izquierda del stage.
+                stage.style.transformOrigin = '0 0';
+                if (frame) frame.style.transformOrigin = '50% 50%';
+
+                /* AJUSTES (en pantallas de scroll):
+                   HOLD = cuánto queda quieta antes del zoom;
+                   ZOOM = cuánto dura el zoom a la A;
+                   GROW = cuánto sigue creciendo Extra después del zoom;
+                   EX_FROM = tamaño de la foto de Extra (detrás de la A) al arrancar el
+                   zoom; llega a 1 (tamaño real) al final.
+                   BOTTOM_GAP = aire debajo de los botones mientras está quieta;
+                   TOP_GAP = aire mínimo arriba de la frase (pantallas bajas).
+                   A_X / A_Y = centro del hueco de la "A" dentro de services-2.svg
+                   (1106x134); A_R = radio aproximado de ese hueco. */
+                var HOLD = 0.35, ZOOM = 1.3, GROW = 0.6, EX_FROM = 0.6;
+                // Vértices del hueco triangular de la A en services-2.svg (medidos
+                // renderizándolo; apenas agrandados para tapar el borde suavizado).
+                var A_TRI = [[546.9, 41.4], [559.05, 76.45], [534.85, 76.45]];
+                var BOTTOM_GAP = 40, TOP_GAP = 40;
+                var A_X = 546.5 / 1106, A_Y = 64 / 134, A_R = 7 / 1106;
+
+                var s = 1, hold = 0, zoom = 0, grow = 0, extra = 0, baseMB = 0;
+                var Ox = 0, Oy = 0, Zmax = 1, y = 0, btnOff = 0, topOff = 0, frameOff = 0;
+                var triD = [[0, 0], [0, 0], [0, 0]], Px = 0, Py = 0, fbCx = 0;
+                // ¿El triángulo ya cubre todo el rectángulo w x h? (las 4 esquinas adentro)
+                function triCovers(p, w, h) {
+                    function side(a, b, x, yy) { return (b[0] - a[0]) * (yy - a[1]) - (b[1] - a[1]) * (x - a[0]); }
+                    return [[0, 0], [w, 0], [0, h], [w, h]].every(function (c) {
+                        var s1 = side(p[0], p[1], c[0], c[1]), s2 = side(p[1], p[2], c[0], c[1]), s3 = side(p[2], p[0], c[0], c[1]);
+                        return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+                    });
+                }
+                var lineSTs = [];
+                function findLineSTs() {
+                    lineSTs = ScrollTrigger.getAll().filter(function (st) { return st.trigger === phrase && st.vars.scrub; });
+                }
+                // Los movimientos de las líneas al bajar (home-load-animations.js) se pausan
+                // mientras la sección está quieta (si no, la frase no queda quieta).
+                var paused = false;
+                function setPaused(v) {
+                    if (v === paused) return;
+                    paused = v;
+                    // se buscan recién acá: home-load-animations.js los crea después del load
+                    if (v) findLineSTs();
+                    if (v) lineSTs.forEach(function (st) { st.disable(false); });
+                    // Al reactivarlas recalculan su inicio/fin: no puede ser dentro del scroll,
+                    // porque theme.js tiene a #content-wrap corrido en ese instante (salto).
+                    else queueMicrotask(function () { if (!paused) lineSTs.forEach(function (st) { st.enable(false); }); }); // false: sin volver las líneas a su inicio
+                }
+                // Las entradas de Extra (título, foto) se disparan normalmente cuando llega
+                // a la pantalla por su lugar; acá aparece antes, así que se disparan a mano.
+                var exPlayed = false;
+                function playExtraIntro() {
+                    if (exPlayed) return; exPlayed = true;
+                    ScrollTrigger.getAll().forEach(function (st) {
+                        if (st.trigger === frame && !st.vars.scrub && st.animation) st.animation.play();
+                    });
+                }
+
+                // Medidas: theme.js le pone a #content-wrap un translateY momentáneo dentro
+                // del mismo scroll (lo vuelve a 0 un listener después), y el DOM puede ir
+                // atrasado respecto del offset; por eso todo se mide RELATIVO al contenido
+                // de smooth-scrollbar y se pasa a pantalla con el offset.
+                function contentTop() {
+                    var cw = document.getElementById('content-wrap');
+                    var cwY = cw ? new DOMMatrix(getComputedStyle(cw).transform).m42 : 0;
+                    return sb.contentEl.getBoundingClientRect().top + cwY;
+                }
+                function scrollK() {
+                    var sc = document.getElementById('scroll-container');
+                    return sc.offsetWidth ? sc.getBoundingClientRect().width / sc.offsetWidth : 1;
+                }
+
+                function layout() {
+                    stage.style.transform = '';
+                    stage.style.marginBottom = '';
+                    s = stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
+                    var vh = window.innerHeight / s;
+                    hold = Math.round(vh * HOLD); zoom = Math.round(vh * ZOOM); grow = Math.round(vh * GROW);
+                    extra = hold + zoom + grow;
+                    baseMB = parseFloat(getComputedStyle(stage).marginBottom) || 0;
+                    y = 0; // el transform se acaba de limpiar
+                    stage.style.marginBottom = (baseMB + extra) + 'px';
+                    // Que Extra llegue a su lugar real (centrado) justo cuando termina:
+                    // se ajusta el aire debajo de Services para que así sea.
+                    if (frameBox && btns) {
+                        var bB = btns.getBoundingClientRect().bottom, fr = frameBox.getBoundingClientRect();
+                        var D = (fr.top + fr.bottom) / 2 - bB;
+                        var Dw = extra * s - window.innerHeight / 2 + BOTTOM_GAP;
+                        stage.style.marginBottom = Math.max(0, baseMB + extra + (Dw - D) / s) + 'px';
+                    }
+                    findLineSTs();
+                    update();
+                }
+                function smooth(t) { return t * t * (3 - 2 * t); }
+                function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+                function update(status) {
+                    var off = status ? status.offset.y : sb.offset.y;
+                    var k = scrollK(), cTop = contentTop();
+                    var kTop = sb.containerEl.getBoundingClientRect().top;
+                    var ih = window.innerHeight, iw = window.innerWidth;
+                    // Referencias (posición en el contenido, sin nuestro corrimiento): el
+                    // fondo de los botones y el tope de la frase. Con el zoom puesto ya no
+                    // se pueden medir; la sección no se mueve, así que se reusan.
+                    // (se toman al empezar la pausa: así nada de adentro la hace temblar)
+                    if (y <= 0) {
+                        if (btns) btnOff = btns.getBoundingClientRect().bottom - cTop - y * s;
+                        topOff = line1.getBoundingClientRect().top - cTop - y * s;
+                    }
+                    if (frameBox) { var fb = frameBox.getBoundingClientRect(); frameOff = (fb.top + fb.bottom) / 2 - cTop; fbCx = (fb.left + fb.right) / 2; }
+                    // Se frena cuando entran los botones enteros (o antes, si la frase ya
+                    // estaría por salirse arriba).
+                    var uTop = (TOP_GAP - (kTop + topOff - off * k)) / s;
+                    var u = btns ? Math.max((ih - BOTTOM_GAP - (kTop + btnOff - off * k)) / s, uTop) : uTop;
+                    y = Math.max(0, Math.min(extra, u));
+                    setPaused(y > 0);
+                    var t = smooth(clamp01((y - hold) / zoom));
+                    phrase.classList.toggle('lab-frozen', t > 0);
+
+                    if (t === 0) {
+                        // Hueco de la A, medido con la caja de la línea SIN el vaivén ni el
+                        // agrandado del hover (en el zoom se congelan; si no, la A se corre).
+                        stage.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)';
+                        var pr = phrase.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+                        var q = phrase.offsetWidth ? pr.width / phrase.offsetWidth : 1;
+                        // Posición de la línea dentro de la frase sumando toda la cadena (con el
+                        // hover puesto, el wrapper con transform pasa a ser el offsetParent).
+                        var lx = 0, ly = 0, el = line2;
+                        while (el && el !== phrase) { lx += el.offsetLeft; ly += el.offsetTop; el = el.offsetParent; }
+                        ly += parseFloat(gsap.getProperty(line2, 'y')) || 0;
+                        var px = pr.left + (lx + line2.offsetWidth * A_X) * q;
+                        var py = pr.top + (ly + line2.offsetHeight * A_Y) * q;
+                        Ox = (px - sr.left) / s; Oy = (py - sr.top) / s;
+                        // Vértices del triángulo de la A, relativos al centro del zoom (en
+                        // pantalla): durante el zoom cada punto queda en P + d * z.
+                        triD = A_TRI.map(function (v) {
+                            return [pr.left + (lx + line2.offsetWidth * v[0] / 1106) * q - px,
+                                    pr.top + (ly + line2.offsetHeight * v[1] / 134) * q - py];
+                        });
+                        py = kTop + (py - cTop) - off * k; // a pantalla
+                        Px = px; Py = py;
+                        var r = Math.max(1, line2.offsetWidth * q * A_R);
+                        var far = Math.max(Math.hypot(px, py), Math.hypot(iw - px, py), Math.hypot(px, ih - py), Math.hypot(iw - px, ih - py));
+                        Zmax = far / r * 1.15;
+                    }
+                    // Escala exponencial: el acercamiento se siente parejo y "se acelera".
+                    var z = Math.pow(Zmax, t);
+                    stage.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0) translate(' + Ox.toFixed(2) + 'px,' + Oy.toFixed(2) + 'px) scale(' + z.toFixed(4) + ') translate(' + (-Ox).toFixed(2) + 'px,' + (-Oy).toFixed(2) + 'px)';
+                    // Ya adentro de la A la sección no se ve (pantalla = fondo): se apaga.
+                    stage.style.opacity = t >= 1 ? '0' : '';
+                    // "WITH GOOD REASON": normal en la pausa; se apaga al arrancar el zoom
+                    // (pasa por encima de la A y taparía el hueco).
+                    if (withEl) {
+                        if (y <= hold) withEl.style.removeProperty('opacity');
+                        else withEl.style.setProperty('opacity', (0.8 * (1 - clamp01((y - hold) / (zoom * 0.12)))).toFixed(3), 'important');
+                    }
+
+                    // Extra detrás de la A: queda en el centro de la pantalla y se ve SOLO a
+                    // través del hueco triangular (clip-path que sigue al zoom). El triángulo
+                    // crece y va mostrando más foto; cuando ya cubre todo el recuadro se saca
+                    // el recorte. La foto, mientras, se acerca de EX_FROM a su tamaño real
+                    // (más lento que la A: da profundidad). Queda en el centro hasta que su
+                    // lugar real la alcanza y ahí sigue la página.
+                    if (frame) {
+                        var e = clamp01((y - hold) / (extra - hold));
+                        if (y <= hold) {
+                            frame.style.translate = ''; frame.style.scale = ''; frame.style.clipPath = '';
+                            frame.style.opacity = y > 0 ? '0' : '';
+                            if (exSec) exSec.style.background = y > 0 ? 'transparent' : '';
+                        } else {
+                            // su fondo taparía el zoom (queda encima de Services)
+                            if (exSec) exSec.style.background = 'transparent';
+                            var natY = kTop + frameOff - off * k;
+                            var ty = Math.min(0, (ih / 2 - natY) / s);
+                            var fsc = EX_FROM + (1 - EX_FROM) * smooth(e);
+                            frame.style.translate = '0px ' + ty.toFixed(1) + 'px';
+                            frame.style.scale = e >= 1 ? '' : fsc.toFixed(4);
+                            frame.style.opacity = '';
+                            playExtraIntro();
+                            // triángulo en coordenadas propias del recuadro (antes de su
+                            // translate/scale, que es como mide clip-path)
+                            var fw = frame.offsetWidth, fh = frame.offsetHeight;
+                            var Cx = fbCx, Cy = natY + ty * s, ks = s * fsc;
+                            var pts = triD.map(function (d) {
+                                return [(Px + d[0] * z - Cx) / ks + fw / 2, (Py + d[1] * z - Cy) / ks + fh / 2];
+                            });
+                            frame.style.clipPath = (t >= 1 || triCovers(pts, fw, fh)) ? '' :
+                                'polygon(' + pts.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(',') + ')';
+                        }
+                    }
+                }
+                sb.addListener(update);
+                window.addEventListener('resize', layout);
+                layout();
+                ScrollTrigger.refresh();
+            })();
+        });
+        </script>
+
         <div id="trusted-by-section" class="tt-section mob-no" style="display:none !important;position:relative;z-index:2;background:#F8F8F8;padding-top:40px !important;margin-top:-150px !important;">
             <div class="tt-section-inner tt-wrap">
                 <div class="tt-row" style="display:flex;flex-direction:column;align-items:center;" id="trusted-by-row">
@@ -2482,6 +2762,10 @@ document.addEventListener('click', function(e) {
                 <div class="stk-wrap" data-x="262" data-y="44" data-rot="8" style="transform:translate(0px,0px) rotate(8deg);"><img class="stk" data-dsrc="./assets/images/home/sticker11.webp" alt="" /></div>
                 <div class="stk-wrap" data-x="288" data-y="-65" data-rot="10" style="transform:translate(0px,0px) rotate(10deg);"><img class="stk" data-dsrc="./assets/images/home/sticker13.webp" alt="" /></div>
                 <div class="stk-wrap" data-x="30" data-y="45" data-rot="6" style="transform:translate(0px,0px) rotate(6deg);"><img class="stk" data-dsrc="./assets/images/home/sticker15.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="168" data-y="-115" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker16.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="-36" data-y="40" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker17.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="164" data-y="79" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker18.webp" alt="" /></div>
+                <div class="stk-wrap" data-x="-253" data-y="70" data-rot="0" style="transform:translate(0px,0px) rotate(0deg);"><img class="stk" data-dsrc="./assets/images/home/sticker19.webp" alt="" /></div>
                 <div class="stk-wrap" data-x="0" data-y="0" data-rot="-5" data-bolsita="1" style="z-index:999;transform:translate(0px,0px) rotate(-5deg);pointer-events:none;"><img class="stk" data-dsrc="./assets/images/home/bag.webp" alt="" style="pointer-events:none;" /></div>
             </div>
         </div>
@@ -2606,7 +2890,6 @@ document.addEventListener('click', function(e) {
                 .footer-contact-links { display:grid; grid-template-columns:1fr 1fr 1fr; width:100%; align-items:center; padding-bottom:24px; letter-spacing:0.5em; font-size:var(--fv-caps); position:relative; z-index:10; box-sizing:border-box; }
                 .card a.media, .card .pgi-image-holder { position:relative; overflow:hidden; display:block; border-radius:10px !important; isolation:isolate; will-change:transform; }
                 .card:hover a.media, .card:hover .pgi-image-holder { border-radius:10px !important; }
-                .gallery:has(.card:hover) .card:not(:hover) { filter:blur(5px); }
                 .gallery .card { transition:filter 0.7s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.7s cubic-bezier(0.25,0.46,0.45,0.94); will-change:transform; }
                 /* Blur is the most expensive part of the hover effect to paint. Hinting
                    filter as a will-change candidate lets the browser pre-allocate a
@@ -2778,6 +3061,7 @@ document.addEventListener('click', function(e) {
 <script>
 (function() {
     if (window.innerWidth <= 768) return;
+    return; // LAB: sin flotado de cards (repulsión al mouse) con el scroll lateral
     const REPEL_RADIUS = 220, REPEL_STRENGTH = 18, PUSH_NEIGHBOR = 0.25;
     /* Cards are static (created at parse time, never added/removed), so the
        element list itself is safe to cache once. Their geometry is NOT cached
@@ -2822,5 +3106,361 @@ document.addEventListener('click', function(e) {
 <script src="./assets/js/transition.js?v=20260815-01" defer></script>
 <script src="./assets/js/home-load-animations.js?v=20260829-18"></script>
 <script src="./assets/js/home-mobile-interactions.js"></script>
+
+<!-- LAB: Projects con pin + scroll lateral (solo desktop) -->
+<style>
+@media (min-width: 769px) {
+    #works { overflow-x: clip; }
+    #works .gallery {
+        display: flex !important; flex-wrap: nowrap; align-items: flex-start;
+        width: max-content; gap: 0 102px;
+        will-change: transform;
+    }
+    #works .gallery .card { flex: 0 0 auto; width: 1000px; }
+    /* Sin flotado en las cards (card-float del bloque de la galería) */
+    #works .gallery .card.in-view { animation: none !important; }
+    #works .tt-section-inner { position: relative; will-change: transform; }
+    /* Parallax de las fotos: la imagen es un poco más grande que su marco y se
+       desplaza más lento que la card. Usa la propiedad `translate` (independiente
+       de `transform`), así se suma al zoom 1.03 del hover sin heredar su transición. */
+    #works .card .media img { scale: 1.16; translate: var(--lab-px, 0px) 0; }
+
+    /* Línea de progreso de lado a lado (queda fija con el stage). Al final hace
+       una curva hacia abajo y termina en una flecha: "seguí bajando". */
+    .lab-works-line { position: absolute; overflow: visible; pointer-events: none; }
+    .lab-works-line .bg { fill: none; stroke: rgba(58, 58, 57, 0.16); stroke-width: 1; }
+    .lab-works-line .fg { fill: none; stroke: var(--color-fede-orange, #ff6600); stroke-width: 1.5; stroke-linecap: round; }
+    .lab-works-line .dot { fill: var(--color-fede-orange, #ff6600); }
+    .lab-works-line .end { fill: rgba(58, 58, 57, 0.3); transition: fill 0.3s ease; }
+    .lab-works-line.is-end .end { fill: var(--color-fede-orange, #ff6600); }
+    #services { overflow-x: clip; } /* la frase corrida a la derecha no genera scroll lateral */
+    /* Pelotita que se escapa del cursor y viaja en la punta del progress */
+    .lab-ball { position: fixed; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #FF6600; mix-blend-mode: multiply; pointer-events: none; z-index: 999998; visibility: hidden; will-change: transform; }
+}
+/* UW: cards 20% más grandes (1200px).
+   UW: .tt-wrap centra a sus hijos (align-items:center) y el tope max-width:100%
+   de la línea ~180 solo corre <2560px, así que en UW la fila entera quedaba
+   centrada y desbordaba a la izquierda. Se alinea al inicio, como en desktop. */
+@media (min-width: 2560px) {
+    #works .gallery { align-self: flex-start; }
+    #works .gallery .card { width: 1200px; }
+}
+@media (max-width: 768px) { .lab-works-line { display: none; } }
+</style>
+<script>
+/* La galería queda fija (centrada en pantalla) mientras el scroll vertical la
+   mueve de costado. Sin pin de GSAP: el alto extra es real (margin-bottom del
+   inner), así el resto de los ScrollTrigger calcula bien sus posiciones. */
+window.addEventListener('load', function () {
+    var tries = 0;
+    (function init() {
+        if (!window.gsap || !window.ScrollTrigger) { if (tries++ < 100) setTimeout(init, 100); return; }
+        if (window.innerWidth <= 768) return;
+        var works = document.getElementById('works');
+        var stage = works && works.querySelector('.tt-section-inner');
+        var track = stage && stage.querySelector('.gallery');
+        if (!track) return;
+
+        var sb = window.Scrollbar && Scrollbar.get(document.getElementById('scroll-container'));
+        if (!sb) return;
+
+        var SPEED = 1.6; // px laterales por cada px de scroll
+        // BLEND: largo (en px de scroll) de la curva de entrada y de salida del pin.
+        // 0 = quiebre de 90°. Más alto = transición más larga y suave.
+        var BLEND = 420;
+        // Clamp suave (smooth min/max cuadrático): igual a u en el medio, se curva
+        // hacia lo/hi en una zona de ancho k en cada extremo. Nunca sale de [lo, hi].
+        function smin(a, b, k) { var h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
+        function softClamp(u, lo, hi, k) {
+            if (!k) return Math.min(hi, Math.max(lo, u));
+            return Math.min(hi, Math.max(lo, -smin(-smin(u, hi, k), -lo, k)));
+        }
+        var travel = 0, extra = 0, scale = 1, scrollK = 1, top0 = 0, trackH = 0;
+        var cards = Array.prototype.slice.call(track.children);
+        var N = cards.length;
+        // Línea de progreso (SVG) de lado a lado de la pantalla, dentro del stage.
+        // LINE_GAP: espacio entre las cards y la línea. LINE_H: alto del bloque
+        // (línea + curva + flecha), se cuenta al centrar para que nunca se corte.
+        var LINE_GAP = 36, CURVE_R = 26, DOWN = 34, LINE_H = 8 + CURVE_R + DOWN + 6, MARGIN = 48;
+        // TOP_RESERVE: franja de arriba (px de pantalla) que ocupa el logo fijo;
+        // el bloque se centra en el espacio que queda debajo.
+        // PAD: padding-top de la card (lugar del sello Behance), que es aire
+        // vacío: no cuenta para centrar.
+        var TOP_RESERVE = 170, PAD = 0;
+        var NS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('class', 'lab-works-line');
+        svg.setAttribute('aria-hidden', 'true');
+        var mk = function (tag, cls) { var e = document.createElementNS(NS, tag); e.setAttribute('class', cls); svg.appendChild(e); return e; };
+        var lineBg = mk('path', 'bg'), lineFg = mk('path', 'fg');
+        var startDot = mk('circle', 'dot'), endDot = mk('circle', 'end'), headDot = mk('circle', 'dot');
+        startDot.setAttribute('r', 4); endDot.setAttribute('r', 4); headDot.setAttribute('r', 4.5);
+        stage.appendChild(svg);
+        var lineLen = 0, lineLenH = 0, lineShiftMax = 0, lastEnd = null, ballWanted = false;
+        var pathHead = '', lineXEnd = 0, lineYEnd = 0, lineStretch = -1, lineLenBase = 0;
+        var ease = function (t) { return t * t * (3 - 2 * t); }; // smoothstep
+
+        // Parallax: centro de cada card dentro de la fila (layout px), y dónde
+        // empieza la fila en pantalla. PARALLAX = desplazamiento máximo de la foto.
+        var PARALLAX = 70;
+        var cardCenters = [], stageLeft = 0;
+        function measureCards() {
+            cardCenters = cards.map(function (c) { return c.offsetLeft + c.offsetWidth / 2; });
+            stageLeft = track.getBoundingClientRect().left - (parseFloat((track.style.transform.match(/translate3d\((-?[\d.]+)px/) || [0, 0])[1]) * scale);
+            // La línea ocupa todo el ancho de la pantalla (no solo el del wrap):
+            // la corremos a la izquierda hasta el borde y le damos el ancho visible.
+            var sr = stage.getBoundingClientRect();
+            var W = window.innerWidth / scale, y0 = 8;
+            svg.style.left = (-sr.left / scale) + 'px';
+            svg.style.top = (track.offsetTop + track.offsetHeight + LINE_GAP) + 'px';
+            svg.setAttribute('width', W);
+            svg.setAttribute('height', LINE_H);
+            // De lado a lado: dobla hacia abajo en el borde derecho. Durante la
+            // salida del pin, toda la línea se desliza hasta que esa bajada queda
+            // en el CENTRO de la pantalla (ver update), apuntando a lo que sigue.
+            var xEnd = W - MARGIN, yEnd = y0 + CURVE_R + DOWN;
+            lineShiftMax = xEnd - W / 2;
+            lineLenH = (xEnd - CURVE_R) - MARGIN; // largo del tramo horizontal
+            pathHead = 'M ' + MARGIN + ' ' + y0 +
+                    ' H ' + (xEnd - CURVE_R) +
+                    ' A ' + CURVE_R + ' ' + CURVE_R + ' 0 0 1 ' + xEnd + ' ' + (y0 + CURVE_R) +
+                    ' V ';
+            lineXEnd = xEnd; lineYEnd = yEnd;
+            startDot.setAttribute('cx', MARGIN); startDot.setAttribute('cy', y0);
+            lineStretch = -1;
+            setStretch(0);
+            lineLenBase = lineLen;
+        }
+        // Frase destino: el tope del estiramiento se mide en vivo (ver update),
+        // porque la frase tiene su propia animación de entrada.
+        var phrase = document.querySelector('.services-big');
+        function stretchCap() {
+            if (!phrase) return 0;
+            var img = phrase.querySelector('img') || phrase;
+            var gap = (img.getBoundingClientRect().top - svg.getBoundingClientRect().top) / scale;
+            return Math.max(0, gap - lineYEnd - 60); // 60px de aire antes de la frase
+        }
+        // Redibuja la bajada con un largo extra (se estira hacia la frase).
+        function setStretch(st) {
+            st = Math.round(st * 10) / 10;
+            if (st === lineStretch) return;
+            lineStretch = st;
+            var d = pathHead + (lineYEnd + st);
+            lineBg.setAttribute('d', d);
+            lineFg.setAttribute('d', d);
+            endDot.setAttribute('cx', lineXEnd); endDot.setAttribute('cy', lineYEnd + st);
+            lineLen = lineFg.getTotalLength();
+            lineFg.style.strokeDasharray = lineLen;
+        }
+        var imgs = cards.map(function (c) { return c.querySelector('.media'); });
+
+        // Una sola medición en reposo: alto extra real (= recorrido / SPEED),
+        // escala de ui-scale.js, y dónde estaría la galería con scroll 0.
+        function measure() {
+            stage.style.transform = '';
+            // Si en esta pantalla la fila no entra en el alto (con margen), achicamos
+            // las cards hasta que entre. Nunca más grandes que el ancho del CSS.
+            cards.forEach(function (c) { c.style.width = ''; });
+            var s = stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
+            PAD = cards[0] ? (parseFloat(getComputedStyle(cards[0]).paddingTop) || 0) : 0;
+            // alto disponible debajo del logo (con 40px de aire abajo), menos la línea;
+            // el padding del sello puede invadir la franja del logo.
+            var avail = (window.innerHeight - TOP_RESERVE - 40) / s - (LINE_GAP + LINE_H) + PAD;
+            var h = track.offsetHeight;
+            if (h > avail && cards[0]) {
+                var w = Math.floor(cards[0].offsetWidth * avail / h);
+                cards.forEach(function (c) { c.style.width = w + 'px'; });
+            }
+            travel = Math.max(0, track.scrollWidth - stage.clientWidth);
+            extra = travel / SPEED;
+            // + lugar para la línea (que sobresale debajo de las cards), así al
+            // soltarse el pin la curva y la flecha no pisan a Services.
+            stage.style.marginBottom = (extra + LINE_GAP + LINE_H + 80) + 'px';
+        }
+        function calibrate() {
+            stage.style.transform = '';
+            var r = track.getBoundingClientRect();
+            // Dos escalas distintas (medidas con anchos, que no se animan):
+            //  - scrollK: cuánto se mueve en pantalla 1 unidad de scroll
+            //    (escala de #scroll-container, ui-scale.js).
+            //  - scale: cuánto mide en pantalla 1px de transform DENTRO del stage
+            //    (incluye además cualquier zoom de los contenedores intermedios).
+            var sc = document.getElementById('scroll-container');
+            scrollK = sc.offsetWidth ? sc.getBoundingClientRect().width / sc.offsetWidth : 1;
+            scale = stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
+            trackH = track.offsetHeight * scale;
+            // Dónde estaría la galería con scroll 0 (sin nuestro y). Se mide relativo
+            // al contenido de smooth-scrollbar (no al offset), así no importa si en
+            // ese momento se está scrolleando o si el DOM va un frame atrasado.
+            var cr = sb.contentEl.getBoundingClientRect();
+            var kr = sb.containerEl.getBoundingClientRect();
+            top0 = kr.top + (r.top - cr.top);
+            measureCards();
+        }
+        // Cálculo puro (sin leer el DOM, así no hay atraso de un frame):
+        // posición natural para este offset y cuánto bajarla para centrarla.
+        function update(status) {
+            var off = status ? status.offset.y : sb.offset.y;
+            var naturalTop = top0 - off * scrollK;
+            // Centramos el bloque completo: cards + línea de progreso.
+            // Lo visible (foto + textos + línea) se centra debajo de la franja del logo;
+            // el padding del sello queda por encima.
+            var blockH = trackH - PAD * scale + (LINE_GAP + LINE_H) * scale;
+            var wantedTop = TOP_RESERVE + Math.max(0, (window.innerHeight - TOP_RESERVE - blockH) / 2) - PAD * scale;
+            // u = cuánto scrolleaste desde el punto de pin (puede ser <0 o >extra).
+            // En vez de un clamp duro (quiebre de 90°: sube → frena en seco → lateral),
+            // usamos un clamp SUAVE de ancho BLEND: al llegar la galería va frenando
+            // su subida mientras empieza a deslizarse, y al final arranca a subir
+            // mientras termina de deslizarse. Como el lateral sale del mismo y, el
+            // recorrido en pantalla es una diagonal curva.
+            var u = (wantedTop - naturalTop) / scale;
+            var y = softClamp(u, 0, extra, BLEND);
+            var p = extra ? y / extra : 0;
+            // Salida orgánica: a medida que el contenido SUBE (v), cards y línea se
+            // deslizan juntas hacia la izquierda (la bajada de la línea termina en el
+            // centro). Arranca acelerando (toma la inercia del lateral) y frena al
+            // llegar (easeOutCubic). V = cuánta subida dura ese tramo final.
+            var v = Math.max(0, u - y);
+            var V = (window.innerHeight / scale) * 0.75;
+            var sv = Math.min(1, v / V);
+            var shift = 1 - Math.pow(1 - sv, 3);
+            var x = -travel * p - lineShiftMax * shift;
+            stage.style.transform = 'translate3d(0,' + y + 'px,0)';
+            curY = y;
+            track.style.transform = 'translate3d(' + x + 'px,0,0)';
+
+            // Parallax: cuanto más lejos del centro de pantalla está la card, más
+            // corrida queda su foto (en sentido contrario al movimiento).
+            var vw = window.innerWidth, half = vw / 2;
+            for (var i = 0; i < N; i++) {
+                if (!imgs[i]) continue;
+                var cx = stageLeft + (cardCenters[i] + x) * scale;
+                var d = Math.max(-1, Math.min(1, (cx - half) / vw));
+                imgs[i].style.setProperty('--lab-px', (-d * PARALLAX).toFixed(1) + 'px');
+            }
+
+            // Línea como un camino:
+            //  - Tramo horizontal: se llena con el avance lateral (p).
+            //  - Salida (e: 0→1 en la misma zona BLEND donde la página empieza a
+            //    subir): se recorre la curva y la bajada, y a la vez toda la línea
+            //    se desliza hasta que la bajada queda en el centro de la pantalla.
+            if (lineLen) {
+                // Todo atado al scroll (orgánico, sin timers):
+                //  - La cabeza avanza a velocidad constante y toma la curva cuando
+                //    la página empieza a subir.
+                //  - El corrimiento al centro depende de cuánto SUBIÓ el contenido
+                //    (v): arranca suave porque la subida arranca suave, y frena al
+                //    llegar (ease-out). Así línea y página siguen el mismo camino.
+                // (v, sv y shift se calculan arriba, compartidos con las cards)
+                var hFill = lineLenH * Math.min(1, Math.max(0, u / extra));
+                // Ya centrada, la bajada se estira 1:1 con el scroll hacia la frase
+                // (arranque y llegada suaves), con el punto en la punta.
+                var st = 0, stretchDone = false;
+                if (v > V * 0.3) {
+                    // tope = distancia real línea→frase (sin contar el estiramiento actual)
+                    var capNow = stretchCap();
+                    st = softClamp(v - V * 0.5, 0, capNow, 90);
+                    stretchDone = capNow - st < 3;   // la bajada ya no crece más
+                }
+                setStretch(Math.max(0, st));
+                var cFill = (lineLenBase - lineLenH) * Math.min(1, Math.max(0, (u - extra) / BLEND)) + lineStretch;
+                var fill = Math.min(lineLen, hFill + cFill);
+                lineFg.style.strokeDashoffset = (lineLen - fill).toFixed(1);
+                var pt = lineFg.getPointAtLength(fill);
+                headDot.setAttribute('cx', pt.x); headDot.setAttribute('cy', pt.y);
+                svg.style.transform = 'translate3d(' + (-lineShiftMax * shift).toFixed(1) + 'px,0,0)';
+                // La frase de abajo aparece ya centrada bajo la bajada de la línea y viaja
+                // con ella hasta el centro (propiedad translate: no pisa sus transforms).
+                if (phrase) phrase.style.translate = (lineShiftMax * (1 - shift)).toFixed(1) + 'px 0';
+                var atEnd = sv > 0.98;
+                // La pelotita del cursor se engancha a la punta mientras dura el lateral.
+                // Arranca el progress → la pelotita va a la punta; vuelve al cursor recién
+                // cuando terminó todo (curva, centrado y el estiramiento final).
+                ballWanted = p > 0.002 && !(atEnd && stretchDone);
+                if (atEnd !== lastEnd) { svg.classList.toggle('is-end', atEnd); lastEnd = atEnd; }
+            }
+        }
+
+        function recalibrate() { calibrate(); update(); }
+
+        // Autocorrección: con el scroll quieto, comparamos dónde está la fila de
+        // verdad con dónde la calcula update(). Si difieren (algo de la página la
+        // corrió sin cambiar alturas), ajustamos top0 de a poco hasta que coincida.
+        var curY = 0, lastOff = null, idle = 0;
+        (function driftCheck() {
+            var o = sb.offset.y;
+            idle = (o === lastOff) ? idle + 1 : 0;
+            lastOff = o;
+            if (idle >= 3 && extra) {
+                var pred = top0 - o * scrollK + curY * scale;
+                var err = track.getBoundingClientRect().top - pred;
+                if (Math.abs(err) > 1) { top0 += err * 0.25; trackH = track.offsetHeight * scale; update(); }
+            }
+            requestAnimationFrame(driftCheck);
+        })();
+
+        // ── Pelotita del cursor ─────────────────────────────────────────────────
+        // Al entrar al lateral, la pelotita que sigue al cursor (#view-cursor,
+        // home-load-animations.js)
+        // "se escapa": una copia vuela desde donde está la pelotita hasta la punta
+        // del progress y viaja ahí (reemplaza al puntito de la cabeza). Cuando la
+        // línea llega al final, vuelve volando al cursor y #ball retoma.
+        // Ese archivo no se toca: solo escondemos #view-cursor mientras la copia está
+        // afuera (salvo cuando es el círculo VIEW MORE sobre una card).
+        var realBall = document.getElementById('view-cursor');
+        var ballOn = !!realBall && window.innerWidth > 768;
+        var BALL_FLY = 0.75;                       // segundos de vuelo (ida y vuelta)
+        if (ballOn) {
+            var labBall = document.createElement('div');
+            labBall.className = 'lab-ball';
+            document.body.appendChild(labBall);
+            var att = 0, lastT = 0, ballShown = false;
+            var easeIO = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+            var ballTick = function (now) {
+                var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+                lastT = now;
+                // att: 0 = sigue al cursor, 1 = enganchada a la línea
+                att = ballWanted ? Math.min(1, att + dt / BALL_FLY) : Math.max(0, att - dt / BALL_FLY);
+                var out = att > 0;
+                // sobre una card el cursor real es el círculo VIEW MORE: ese sí se muestra
+                var viewMore = realBall.style.width === '70px';
+                var hideReal = out && !viewMore;
+                if (out !== ballShown) { ballShown = out; labBall.style.visibility = out ? 'visible' : 'hidden'; }
+                if (realBall.style.visibility !== (hideReal ? 'hidden' : '')) realBall.style.visibility = hideReal ? 'hidden' : '';
+                if (out) {
+                    // origen: donde está la pelotita real (sigue moviéndose con el mouse)
+                    var cx = parseFloat(realBall.style.left) || 0, cy = parseFloat(realBall.style.top) || 0;
+                    var hr = headDot.getBoundingClientRect();
+                    var hx = hr.left + hr.width / 2, hy = hr.top + hr.height / 2;
+                    var e = easeIO(att);
+                    var x = cx + (hx - cx) * e, y = cy + (hy - cy) * e;
+                    labBall.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+                }
+                // el puntito de la cabeza se apaga mientras la pelotita ocupa su lugar
+                headDot.style.opacity = (1 - easeIO(att)).toFixed(3);
+                requestAnimationFrame(ballTick);
+            };
+            requestAnimationFrame(ballTick);
+        }
+
+        ScrollTrigger.addEventListener('refreshInit', measure);
+        ScrollTrigger.addEventListener('refresh', recalibrate);
+        sb.addListener(update);
+        // Si cambia el alto de lo que está arriba (imágenes que terminan de cargar,
+        // fuentes, etc.) la galería se corre: volvemos a medir.
+        if (window.ResizeObserver) {
+            var roTimer = 0;
+            new ResizeObserver(function () {
+                clearTimeout(roTimer);
+                roTimer = setTimeout(recalibrate, 100);
+            }).observe(sb.contentEl);
+        }
+        measure();
+        ScrollTrigger.refresh();
+        setTimeout(recalibrate, 1500);
+    })();
+});
+</script>
+
 </body>
 </html>
