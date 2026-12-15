@@ -532,7 +532,21 @@ footer .btn:hover { color: var(--color-fede-orange); }
   padding-right: 120px;
   flex-shrink: 0;
 }
-.brands-carru-img { display: block; width: auto; height: auto; }
+/* Un SVG por logo. --x/--y/--h salen de la tira original de desktop (1924×39 px);
+   --bc-k la escala: 1 en desktop y retina (igual que antes), y en UW el mismo
+   factor que tenía la tira UW (3207/1924). Amex se sumó al final (+54 px de
+   gap, igual que el resto), por eso la fila mide 2074 en vez de 1924. */
+.brands-carru-track { --bc-k: 1; }
+@media (min-width: 2560px) { .brands-carru-track { --bc-k: 1.66684; } }
+.brands-carru-row { position: relative; width: calc(2074px * var(--bc-k)); height: calc(39px * var(--bc-k)); }
+.brands-carru-row img {
+  position: absolute;
+  left: calc(var(--x) * var(--bc-k) * 1px);
+  top: calc(var(--y) * var(--bc-k) * 1px);
+  height: calc(var(--h) * var(--bc-k) * 1px);
+  width: auto;
+  display: block;
+}
 @keyframes brands-carru-scroll {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }

@@ -38,7 +38,7 @@ document.querySelector('meta[name="viewport"]').setAttribute('content','width=14
 <link rel="stylesheet" href="./assets/vendor/theme.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/fonts/fonts.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/css/config.css?v=20260815-01">
-<link rel="stylesheet" href="./assets/css/fede.css?v=20260829-37" />
+<link rel="stylesheet" href="./assets/css/fede.css?v=20261215-03" />
 <link rel="stylesheet" href="./assets/css/preload.css?v=20260815-01">
 <link rel="stylesheet" href="./assets/css/gallery.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/css/modal.css?v=20260829-02" />
@@ -2817,18 +2817,13 @@ document.addEventListener('click', function(e) {
             <div class="brands-carru-label">Trusted By</div>
             <div class="brands-carru-mask">
                 <div class="brands-carru-track" id="brands-carru-track">
-                    <div class="brands-carru-item"><img src="./assets/svg/icons/brands-carru.svg" data-src-uw="./assets/svg/brands-carru-uw.svg" alt="Trusted brands" class="brands-carru-img" /></div>
-                    <div class="brands-carru-item"><img src="./assets/svg/icons/brands-carru.svg" data-src-uw="./assets/svg/brands-carru-uw.svg" alt="" class="brands-carru-img" aria-hidden="true" /></div>
+                    <!-- Un SVG por logo (assets/svg/brands, exportados de Figma). --x/--y/--h: px de la tira
+                         desktop (1924×39); en UW todo se escala con --bc-k (fede.css). La 2da copia es para el loop. -->
+                    <div class="brands-carru-item"><div class="brands-carru-row"><img src="./assets/svg/brands/dotted8.svg" alt="dotted8" style="--x:0;--y:11.1;--h:16.8" loading="lazy" decoding="async" /><img src="./assets/svg/brands/campari.svg" alt="Campari Group" style="--x:142.9;--y:6.7;--h:25.7" loading="lazy" decoding="async" /><img src="./assets/svg/brands/convert.svg" alt="Convert" style="--x:283;--y:13.6;--h:12.7" loading="lazy" decoding="async" /><img src="./assets/svg/brands/hyde-park.svg" alt="Hyde Park Schools" style="--x:437.7;--y:6.1;--h:26.8" loading="lazy" decoding="async" /><img src="./assets/svg/brands/new-city.svg" alt="New City Church" style="--x:618.4;--y:6.8;--h:25.5" loading="lazy" decoding="async" /><img src="./assets/svg/brands/covert-revenue.svg" alt="Covert Revenue" style="--x:772;--y:6;--h:26" loading="lazy" decoding="async" /><img src="./assets/svg/brands/vva.svg" alt="VVA" style="--x:924.1;--y:7.1;--h:24.8" loading="lazy" decoding="async" /><img src="./assets/svg/brands/pmi.svg" alt="Project Management Institute" style="--x:1020.9;--y:4.4;--h:30.2" loading="lazy" decoding="async" /><img src="./assets/svg/brands/cleo.svg" alt="Cleo" style="--x:1174;--y:7.8;--h:22.3" loading="lazy" decoding="async" /><img src="./assets/svg/brands/netwrk.svg" alt="netwrk ventures" style="--x:1305.1;--y:9.1;--h:23.9" loading="lazy" decoding="async" /><img src="./assets/svg/brands/jolly.svg" alt="Jolly" style="--x:1458.8;--y:7.4;--h:24.1" loading="lazy" decoding="async" /><img src="./assets/svg/brands/payjoy.svg" alt="PayJoy" style="--x:1563.3;--y:11.2;--h:15.5" loading="lazy" decoding="async" /><img src="./assets/svg/brands/absaroka.svg" alt="Absaroka" style="--x:1705;--y:6.4;--h:26.2" loading="lazy" decoding="async" /><img src="./assets/svg/brands/anne-capital.svg" alt="Anne Capital" style="--x:1866.1;--y:4.8;--h:34.4" loading="lazy" decoding="async" /><img src="./assets/svg/brands/amex.svg" alt="American Express" style="--x:1978;--y:6.5;--h:26" loading="lazy" decoding="async" /></div></div>
+                    <div class="brands-carru-item" aria-hidden="true"><div class="brands-carru-row"><img src="./assets/svg/brands/dotted8.svg" alt="" style="--x:0;--y:11.1;--h:16.8" loading="lazy" decoding="async" /><img src="./assets/svg/brands/campari.svg" alt="" style="--x:142.9;--y:6.7;--h:25.7" loading="lazy" decoding="async" /><img src="./assets/svg/brands/convert.svg" alt="" style="--x:283;--y:13.6;--h:12.7" loading="lazy" decoding="async" /><img src="./assets/svg/brands/hyde-park.svg" alt="" style="--x:437.7;--y:6.1;--h:26.8" loading="lazy" decoding="async" /><img src="./assets/svg/brands/new-city.svg" alt="" style="--x:618.4;--y:6.8;--h:25.5" loading="lazy" decoding="async" /><img src="./assets/svg/brands/covert-revenue.svg" alt="" style="--x:772;--y:6;--h:26" loading="lazy" decoding="async" /><img src="./assets/svg/brands/vva.svg" alt="" style="--x:924.1;--y:7.1;--h:24.8" loading="lazy" decoding="async" /><img src="./assets/svg/brands/pmi.svg" alt="" style="--x:1020.9;--y:4.4;--h:30.2" loading="lazy" decoding="async" /><img src="./assets/svg/brands/cleo.svg" alt="" style="--x:1174;--y:7.8;--h:22.3" loading="lazy" decoding="async" /><img src="./assets/svg/brands/netwrk.svg" alt="" style="--x:1305.1;--y:9.1;--h:23.9" loading="lazy" decoding="async" /><img src="./assets/svg/brands/jolly.svg" alt="" style="--x:1458.8;--y:7.4;--h:24.1" loading="lazy" decoding="async" /><img src="./assets/svg/brands/payjoy.svg" alt="" style="--x:1563.3;--y:11.2;--h:15.5" loading="lazy" decoding="async" /><img src="./assets/svg/brands/absaroka.svg" alt="" style="--x:1705;--y:6.4;--h:26.2" loading="lazy" decoding="async" /><img src="./assets/svg/brands/anne-capital.svg" alt="" style="--x:1866.1;--y:4.8;--h:34.4" loading="lazy" decoding="async" /><img src="./assets/svg/brands/amex.svg" alt="" style="--x:1978;--y:6.5;--h:26" loading="lazy" decoding="async" /></div></div>
                 </div>
             </div>
             <script>
-            (function () {
-                if (window.innerWidth < 2560) return;
-                document.querySelectorAll('.brands-carru-img').forEach(function (img) {
-                    var uwSrc = img.getAttribute('data-src-uw');
-                    if (uwSrc) img.src = uwSrc;
-                });
-            })();
             // Hover: ease the logo marquee down to a slower speed (and back) without jumping.
             (function () {
                 var track = document.getElementById('brands-carru-track');
