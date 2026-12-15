@@ -3666,6 +3666,10 @@ window.addEventListener('load', function () {
             var scene = document.querySelector('.stickers-scene');
             var sceneBottom = scene && scene.offsetWidth ? pos(scene).y + scene.offsetHeight : pLast.y + 120;
             var xr = pFirst.x, y3 = (sceneBottom + dFirst.y) / 2, xd = dFirst.x;
+            // En desktop el título "HOW THINGS FLOW" arranca casi a la altura del (01):
+            // el cruce va al menos 70px por encima del título.
+            var flowTitle = document.querySelector('#faq-section-2 .faq-title-wrap');
+            if (flowTitle && flowTitle.offsetWidth) y3 = Math.min(y3, pos(flowTitle).y - 70);
             var pts = [
                 { x: xc, y: y0 }, { x: xc, y: y1 }, { x: xl, y: y1 }, { x: xl, y: y2 },
                 { x: xr, y: y2 }, { x: xr, y: y3 }, { x: xd, y: y3 }, { x: xd, y: dLast.y }
