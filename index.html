@@ -3478,7 +3478,7 @@ window.addEventListener('load', function () {
 /* Versión discreta: trazo gris; solo la punta y los "toques" son naranjas. */
 .lab-flow-line .fg.blue { stroke: #2D47FE; }
 .lab-flow-line .fg { fill: none; stroke: rgba(58, 58, 57, 0.28); stroke-width: 1; stroke-linecap: butt; stroke-linejoin: round; }
-.lab-flow-line .dot { fill: var(--color-fede-orange, #ff6600); }
+.lab-flow-line .dot { fill: #2D47FE; }
 .lab-flow-line .start { fill: rgba(58, 58, 57, 0.35); }
 .lab-flow-line .ping { fill: none; stroke: var(--color-fede-orange, #ff6600); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
 .lab-flow-line .ping.hit { animation: lab-flow-ping 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
@@ -3554,6 +3554,23 @@ window.addEventListener('load', function () {
             return d + ' L ' + z.x + ' ' + z.y;
         }
 
+        // Final: la línea termina detrás de la L de "LET'S" (las letras van por encima).
+        var footEl = document.getElementById('contact');
+        var lbBlock = footEl && footEl.querySelector('.footer-letsbuild');
+        var footLinks = footEl && footEl.querySelector('.footer-contact-links');
+        // El footer arma su propia capa y sube con su propio movimiento: la línea se recorta
+        // en vivo en el borde de arriba de la L, así la bolita "entra" detrás de la letra.
+        var lastClip = '';
+        function clipAtL() {
+            var lbL = document.getElementById('lb-line1');
+            if (!lbL || !box.offsetHeight) return;
+            var br = box.getBoundingClientRect(), k = br.height / box.offsetHeight;
+            var lTop = (lbL.getBoundingClientRect().top - br.top) / k + lbL.offsetHeight * (2.15 / 91);
+            var c = 'inset(0 0 ' + Math.max(0, box.offsetHeight - lTop).toFixed(1) + 'px 0)';
+            if (c !== lastClip) { lastClip = c; box.style.clipPath = c; }
+        }
+        if (window.gsap) gsap.ticker.add(function () { if (box.classList.contains('is-on')) clipAtL(); });
+
         var len = 0, S = [], built = false;  // S: muestras {l, x, y, t}
         function build() {
             var pluses = Array.prototype.slice.call(faq.querySelectorAll('.faq-plus')).filter(function (e) { return e.offsetWidth; });
@@ -3578,9 +3595,22 @@ window.addEventListener('load', function () {
                 { x: xc, y: y0 }, { x: xc, y: y1 }, { x: xl, y: y1 }, { x: xl, y: y2 },
                 { x: xr, y: y2 }, { x: xr, y: y3 }, { x: xd, y: y3 }, { x: xd, y: dLast.y }
             ];
+            // Final: baja hasta la L de "LET'S" y la bolita se esconde detrás de la letra.
+            var lb1 = document.getElementById('lb-line1');
+            if (lbBlock && lbBlock.offsetWidth && lb1 && footLinks) {
+                // Cruza ARRIBA del carrusel de marcas (entre el 04 y "TRUSTED BY") y baja por
+                // el margen izquierdo, donde el carrusel ya está desvanecido: no pisa los logos.
+                var carru = document.getElementById('brands-carru-section');
+                var carruTop = carru && carru.offsetHeight ? pos(carru).y : pos(footLinks).y;
+                var yA = (dLast.y + Math.max(carruTop, dLast.y + 120)) / 2;
+                var br0 = box.getBoundingClientRect(), k0 = box.offsetWidth ? br0.width / box.offsetWidth : 1;
+                var xE = (lb1.getBoundingClientRect().left - br0.left) / k0 + lb1.offsetWidth * 0.017;  // palo de la L
+                var yE = pos(lbBlock).y + lb1.offsetHeight * 0.5;  // a mitad de la L: las letras tapan la línea
+                pts.push({ x: xd, y: yA }, { x: xE, y: yA }, { x: xE, y: yE });
+            }
             var d = roundedPath(pts);
             fg.setAttribute('d', d); fgBlue.setAttribute('d', d);
-            var maxY = dLast.y + 20;
+            var maxY = pts[pts.length - 1].y + 20;
             svg.setAttribute('width', W); svg.setAttribute('height', maxY);
             box.style.width = W + 'px'; box.style.height = maxY + 'px';
             startDot.setAttribute('cx', xc); startDot.setAttribute('cy', y0);
@@ -3640,7 +3670,7 @@ window.addEventListener('load', function () {
             box.classList.toggle('is-on', fill > 0);
             var pt = fg.getPointAtLength(fill);
             headDot.setAttribute('cx', pt.x); headDot.setAttribute('cy', pt.y);
-            headDot.style.opacity = fill > 0 && fill < len ? 1 : 0;
+            headDot.style.opacity = fill > 0 ? 1 : 0;  // al final queda escondida detrás de la L
             for (var mI = 0; mI < marks.length; mI++) {
                 var mk = marks[mI], on = fill >= mk.l;
                 if (on !== mk.hit) {
