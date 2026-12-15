@@ -2076,6 +2076,7 @@ document.addEventListener('click', function(e) {
                     .services-grid-item { transition: none; text-align:left; display:flex; flex-direction:column; align-items:flex-start; }
                     .services-grid-item h3 { flex-direction:column; align-items:flex-start; gap:14px; }
                     .services-grid-item h3 img { width:auto; height:26px; }
+                    .services-grid-item h3 img.svc-sticker { height:52px !important; width:auto !important; }
                     .services-grid-item p { text-align:left; }
                     .services-grid-item p::before { content:''; display:block; width:40px; height:1px; background:#FF6600; margin-bottom:12px; }
                     #services-follow-img { position:fixed; top:0; left:0; pointer-events:none; z-index:1; width:420px; height:240px; object-fit:cover; border-radius:10px; opacity:0; transition:opacity 0.3s ease; will-change:transform; }
@@ -2357,10 +2358,10 @@ document.addEventListener('click', function(e) {
                 })();
                 </script>
                 <div class="services-grid">
-                    <div class="services-grid-item"><h3><img src="./assets/svg/services-item1.svg" alt="" /> Web Design</h3><p>I design clean and<br class="mob-br" /> responsive websites.</p></div>
-                    <div class="services-grid-item"><h3><img src="./assets/svg/services-item2.svg" alt="" /> Branding</h3><p>I help you shape a brand<br id="br-brand-uw" class="br-retina-only"> that's<br class="mob-br" /> built to last.</p></div>
-                    <div class="services-grid-item"><h3><img src="./assets/svg/services-item4.svg" alt="" /> Graphic Design</h3><p>I create bold visuals that<br class="br-retina-only"> make<br class="br-retina-hide" /> brands stand out.</p></div>
-                    <div class="services-grid-item"><h3><img src="./assets/svg/services-item3.svg" alt="" /> Product Design</h3><p>I create interfaces that feel<br class="br-retina-only"> good<br class="br-retina-hide" /> and make sense.</p></div>
+                    <div class="services-grid-item"><h3><img class="svc-sticker" src="./assets/images/home/services-web.webp" alt="" /> Web Design</h3><p>I design clean and<br class="mob-br" /> responsive websites.</p></div>
+                    <div class="services-grid-item"><h3><img class="svc-sticker" src="./assets/images/home/services-brand.webp" alt="" /> Branding</h3><p>I help you shape a brand<br id="br-brand-uw" class="br-retina-only"> that's<br class="mob-br" /> built to last.</p></div>
+                    <div class="services-grid-item"><h3><img class="svc-sticker" src="./assets/images/home/services-graphic.webp" alt="" /> Graphic Design</h3><p>I create bold visuals that<br class="br-retina-only"> make<br class="br-retina-hide" /> brands stand out.</p></div>
+                    <div class="services-grid-item"><h3><img class="svc-sticker" src="./assets/images/home/services-product.webp" alt="" /> Product Design</h3><p>I create interfaces that feel<br class="br-retina-only"> good<br class="br-retina-hide" /> and make sense.</p></div>
                 </div>
                 <div class="services-btns">
                     <a href="#contact" data-offset="14" class="services-btns-connect"><span>Connect</span><span class="connect-arrow" style="letter-spacing:0;margin-left:10px;font-size:1.3em;line-height:1;display:inline-flex;align-items:center;">↗</span></a>
@@ -3324,7 +3325,13 @@ window.addEventListener('load', function () {
             var V = (window.innerHeight / scale) * 0.75;
             var sv = Math.min(1, v / V);
             var shift = 1 - Math.pow(1 - sv, 3);
-            var x = -travel * p - lineShiftMax * shift;
+            // Entrada en movimiento: antes del pin la fila viene corrida a la derecha
+            // y ya se desliza a la izquierda (a PRE_K de la velocidad del pin). La
+            // curva smin empalma las dos velocidades sin quiebre; el tope (una
+            // pantalla antes del pin) queda fuera de la vista.
+            var PRE_K = 0.3;
+            var uPre = Math.max(u, -window.innerHeight / scale);
+            var x = -travel * p - SPEED * PRE_K * smin(uPre, 0, BLEND) - lineShiftMax * shift;
             stage.style.transform = 'translate3d(0,' + y + 'px,0)';
             curY = y;
             track.style.transform = 'translate3d(' + x + 'px,0,0)';
@@ -3458,6 +3465,226 @@ window.addEventListener('load', function () {
         measure();
         ScrollTrigger.refresh();
         setTimeout(recalibrate, 1500);
+    })();
+});
+</script>
+
+<!-- Línea que sigue después de Extra: baja con el scroll, rodea Testimonios
+     por la izquierda, pasa por los "+" de las FAQ y cruza a los círculos de
+     Process. Todo medido en vivo (offsets de layout), se rearma si cambia el alto. -->
+<style>
+.lab-flow-line { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.4s ease; }
+.lab-flow-line.is-on { opacity: 1; }
+/* Versión discreta: trazo gris; solo la punta y los "toques" son naranjas. */
+.lab-flow-line .fg.blue { stroke: #2D47FE; }
+.lab-flow-line .fg { fill: none; stroke: rgba(58, 58, 57, 0.28); stroke-width: 1; stroke-linecap: butt; stroke-linejoin: round; }
+.lab-flow-line .dot { fill: var(--color-fede-orange, #ff6600); }
+.lab-flow-line .start { fill: rgba(58, 58, 57, 0.35); }
+.lab-flow-line .ping { fill: none; stroke: var(--color-fede-orange, #ff6600); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.lab-flow-line .ping.hit { animation: lab-flow-ping 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes lab-flow-ping { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.9); } }
+/* La línea nueva reemplaza a la vertical propia de Process. */
+@media (min-width: 769px) { #process-line { display: none !important; } }
+@media (max-width: 768px) { .lab-flow-line { display: none; } }
+</style>
+<script>
+window.addEventListener('load', function () {
+    var tries = 0;
+    (function init() {
+        var sb = window.Scrollbar && Scrollbar.get(document.getElementById('scroll-container'));
+        if (!sb) { if (tries++ < 100) setTimeout(init, 100); return; }
+        if (window.innerWidth <= 768) return;
+        var host = document.getElementById('page-content');
+        var extraSec = document.getElementById('extra-section');
+        var testi = document.getElementById('testimonials-section');
+        var tag = document.getElementById('testi-tag-img');
+        var phraseClip = document.getElementById('testi-phrase-clip');
+        var faq = document.getElementById('faq-section');
+        if (!host || !extraSec || !testi || !faq) return;
+
+        // Ajustes
+        var R = 48;          // radio de las curvas
+        var REF = 0.62;      // la punta sigue a este punto de la pantalla (0 arriba, 1 abajo)
+        var H_RATE = 0.18;   // px de scroll por px de tramo horizontal
+        var CATCH = 0.5;     // en las bajadas recupera el atraso de los horizontales
+
+        var NS = 'http://www.w3.org/2000/svg';
+        var box = document.createElement('div');
+        box.className = 'lab-flow-line';
+        box.setAttribute('aria-hidden', 'true');
+        var svg = document.createElementNS(NS, 'svg');
+        svg.style.overflow = 'visible';
+        box.appendChild(svg);
+        var fg = document.createElementNS(NS, 'path'); fg.setAttribute('class', 'fg'); svg.appendChild(fg);
+        // Azul hasta el cruce; la bajada por los círculos de Process queda gris (fg).
+        var fgBlue = document.createElementNS(NS, 'path'); fgBlue.setAttribute('class', 'fg blue'); svg.appendChild(fgBlue);
+        var lProc = 0;
+        var startDot = document.createElementNS(NS, 'circle'); startDot.setAttribute('class', 'start'); startDot.setAttribute('r', 4); svg.appendChild(startDot);
+        var headDot = document.createElementNS(NS, 'circle'); headDot.setAttribute('class', 'dot'); headDot.setAttribute('r', 4.5); svg.appendChild(headDot);
+        host.appendChild(box);
+        var pingLayer = document.createElementNS(NS, 'g'); svg.insertBefore(pingLayer, startDot);
+        var marks = [];  // {l, c}: largo del camino donde está cada "+" / círculo, y su anillo
+
+        // Posición de layout de e relativa al bloque que contiene al svg.
+        function pos(e) {
+            var base = box.offsetParent, x = 0, y = 0, n = e;
+            while (n && n !== base) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+            return { x: x, y: y, w: e.offsetWidth, h: e.offsetHeight };
+        }
+        // x medido en pantalla (incluye cualquier transform de las columnas) y
+        // y por offsets (las entradas con translateY no lo corren).
+        function center(e) {
+            var p = pos(e), br = box.getBoundingClientRect(), er = e.getBoundingClientRect();
+            var k = box.offsetWidth ? br.width / box.offsetWidth : 1;
+            return { x: (er.left + er.width / 2 - br.left) / k, y: p.y + p.h / 2 };
+        }
+
+        // Camino con esquinas redondeadas a partir de una polilínea.
+        function roundedPath(pts) {
+            var d = 'M ' + pts[0].x + ' ' + pts[0].y;
+            for (var i = 1; i < pts.length - 1; i++) {
+                var a = pts[i - 1], b = pts[i], c = pts[i + 1];
+                var l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y);
+                var r = Math.min(R, l1 / 2, l2 / 2);
+                var p1 = { x: b.x - (b.x - a.x) / l1 * r, y: b.y - (b.y - a.y) / l1 * r };
+                var p2 = { x: b.x + (c.x - b.x) / l2 * r, y: b.y + (c.y - b.y) / l2 * r };
+                d += ' L ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1) + ' Q ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1) + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
+            }
+            var z = pts[pts.length - 1];
+            return d + ' L ' + z.x + ' ' + z.y;
+        }
+
+        var len = 0, S = [], built = false;  // S: muestras {l, x, y, t}
+        function build() {
+            var pluses = Array.prototype.slice.call(faq.querySelectorAll('.faq-plus')).filter(function (e) { return e.offsetWidth; });
+            var dots = Array.prototype.slice.call(document.querySelectorAll('#faq-section-2 .process-dot')).filter(function (e) { return e.offsetWidth; });
+            if (!pluses.length || !dots.length) return;
+            var ex = pos(extraSec), te = pos(testi);
+            var W = box.offsetParent ? box.offsetParent.offsetWidth : window.innerWidth;
+            var xc = W / 2;
+            var y0 = ex.y + ex.h - 110;
+            var y1 = (tag && tag.offsetWidth ? pos(tag).y : te.y + 60) - 90;
+            var xl = Math.max(40, (phraseClip ? pos(phraseClip).x : 300) - 100);
+            var fq = pos(faq);
+            var y2 = (te.y + te.h + fq.y + 100) / 2;   // a mitad de camino entre las cards y las FAQ
+            var pFirst = center(pluses[0]), pLast = center(pluses[pluses.length - 1]);
+            var dFirst = center(dots[0]), dLast = center(dots[dots.length - 1]);
+            // Baja derecho por la derecha y cruza ABAJO del paquete de stickers,
+            // a mitad de camino entre la escena y el primer círculo de Process.
+            var scene = document.querySelector('.stickers-scene');
+            var sceneBottom = scene && scene.offsetWidth ? pos(scene).y + scene.offsetHeight : pLast.y + 120;
+            var xr = pFirst.x, y3 = (sceneBottom + dFirst.y) / 2, xd = dFirst.x;
+            var pts = [
+                { x: xc, y: y0 }, { x: xc, y: y1 }, { x: xl, y: y1 }, { x: xl, y: y2 },
+                { x: xr, y: y2 }, { x: xr, y: y3 }, { x: xd, y: y3 }, { x: xd, y: dLast.y }
+            ];
+            var d = roundedPath(pts);
+            fg.setAttribute('d', d); fgBlue.setAttribute('d', d);
+            var maxY = dLast.y + 20;
+            svg.setAttribute('width', W); svg.setAttribute('height', maxY);
+            box.style.width = W + 'px'; box.style.height = maxY + 'px';
+            startDot.setAttribute('cx', xc); startDot.setAttribute('cy', y0);
+            len = fg.getTotalLength();
+            lProc = len + 10;  // azul en todo el recorrido, también entre los círculos
+            // Muestras con un "disparador" t (en y de layout) siempre creciente:
+            // en lo vertical t sigue a y; lo horizontal suma un poco de scroll
+            // (H_RATE) y ese atraso se recupera en la siguiente bajada.
+            S = []; var lag = 0, prev = fg.getPointAtLength(0), t = prev.y;
+            for (var l = 0; l <= len; l += 4) {
+                var p = fg.getPointAtLength(l);
+                var dx = Math.abs(p.x - prev.x), dy = p.y - prev.y;
+                if (dx > Math.abs(dy)) { lag += dx * H_RATE; t += dx * H_RATE + Math.max(0, dy); }
+                else { var back = Math.min(lag, Math.max(0, dy) * CATCH); lag -= back; t += Math.max(0, dy) - back; }
+                S.push({ l: l, x: p.x, y: p.y, t: t });
+                prev = p;
+            }
+            // Anillos en cada "+" y cada círculo: se disparan cuando la punta pasa.
+            // Al re-medir se conserva el estado de cada marca (no se repiten los anillos).
+            var oldMarks = marks;
+            while (pingLayer.firstChild) pingLayer.removeChild(pingLayer.firstChild);
+            marks = pluses.concat(dots).map(function (e, mi) {
+                var q = center(e), best = S[0], bd = Infinity;
+                for (var j = 0; j < S.length; j++) { var dd = Math.abs(S[j].x - q.x) + Math.abs(S[j].y - q.y); if (dd < bd) { bd = dd; best = S[j]; } }
+                var c = document.createElementNS(NS, 'circle');
+                c.setAttribute('class', 'ping'); c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); c.setAttribute('r', 9);
+                pingLayer.appendChild(c);
+                var step = e.classList.contains('process-dot') ? e.closest('.process-step') : null;
+                var was = oldMarks[mi] ? oldMarks[mi].hit : false;
+                // (ya pasada: sin anillo nuevo)
+                return { l: best.l, c: c, hit: was, step: step };
+            });
+            built = true;
+            draw();
+        }
+
+        var lastFill = -1;
+        function draw() {
+            if (!built || !S.length) return;
+            var r = box.getBoundingClientRect();
+            var k = box.offsetHeight ? r.height / box.offsetHeight : 1;
+            var ref = (window.innerHeight * REF - r.top) / k;
+            var i0 = 0, i1 = S.length - 1, fill;
+            if (ref <= S[0].t) fill = 0;
+            else if (ref >= S[i1].t) fill = len;
+            else {
+                while (i1 - i0 > 1) { var m = (i0 + i1) >> 1; if (S[m].t <= ref) i0 = m; else i1 = m; }
+                var a = S[i0], b = S[i1], f = b.t > a.t ? (ref - a.t) / (b.t - a.t) : 0;
+                fill = a.l + (b.l - a.l) * f;
+            }
+            fill = Math.round(fill * 10) / 10;
+            if (fill === lastFill) return;
+            lastFill = fill;
+            var fb = Math.min(fill, lProc);
+            fgBlue.style.strokeDasharray = fb.toFixed(1) + ' ' + (len + 10).toFixed(1);
+            fg.style.strokeDasharray = '0 ' + lProc.toFixed(1) + ' ' + Math.max(0, fill - lProc).toFixed(1) + ' ' + (len + 10).toFixed(1);
+            box.classList.toggle('is-on', fill > 0);
+            var pt = fg.getPointAtLength(fill);
+            headDot.setAttribute('cx', pt.x); headDot.setAttribute('cy', pt.y);
+            headDot.style.opacity = fill > 0 && fill < len ? 1 : 0;
+            for (var mI = 0; mI < marks.length; mI++) {
+                var mk = marks[mI], on = fill >= mk.l;
+                if (on !== mk.hit) {
+                    mk.hit = on; mk.c.classList.toggle('hit', on);
+                    // Cada paso de Process aparece cuando la bolita llega a su círculo.
+                    if (mk.step && window.gsap) {
+                        gsap.killTweensOf(mk.step);
+                        gsap.to(mk.step, on
+                            ? { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power3.out' }
+                            : { opacity: 0, y: 20, filter: 'blur(20px)', duration: 0.4, ease: 'power2.in' });
+                    }
+                }
+            }
+        }
+
+        // En el listener de smooth-scrollbar el DOM puede venir corrido: medimos en el frame siguiente.
+        var rafD = 0, rafB = 0;
+        sb.addListener(function () { if (!rafD) rafD = requestAnimationFrame(function () { rafD = 0; draw(); }); });
+        // Los pasos de Process ya no entran todos juntos: los maneja la bolita.
+        var stepsTaken = false;
+        function takeSteps() {
+            if (stepsTaken || !window.gsap) return;
+            var steps = document.querySelectorAll('#faq-section-2 .process-step');
+            if (!steps.length) return;
+            stepsTaken = true;
+            steps.forEach(function (st) {
+                gsap.getTweensOf(st).forEach(function (tw) { if (tw.scrollTrigger) tw.scrollTrigger.kill(); tw.kill(); });
+                gsap.set(st, { opacity: 0, y: 20, filter: 'blur(20px)' });
+            });
+            marks.forEach(function (m) { m.hit = false; m.c.classList.remove('hit'); });
+            lastFill = -1; draw();
+        }
+        // Re-medir cuando las FAQ ya terminaron de entrar (sus columnas se animan).
+        if (window.IntersectionObserver) {
+            var io = new IntersectionObserver(function (en) {
+                en.forEach(function (x) { if (x.isIntersecting) setTimeout(rebuild, 2200); });
+            });
+            io.observe(faq);
+            var faq2 = document.getElementById('faq-section-2'); if (faq2) io.observe(faq2);
+        }
+        function rebuild() { if (!rafB) rafB = requestAnimationFrame(function () { rafB = 0; lastFill = -1; build(); }); }
+        if (window.ResizeObserver) new ResizeObserver(rebuild).observe(host);
+        window.addEventListener('resize', rebuild);
+        setTimeout(function () { rebuild(); setTimeout(takeSteps, 100); }, 1200);
     })();
 });
 </script>
