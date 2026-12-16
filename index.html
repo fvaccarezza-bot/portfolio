@@ -2408,12 +2408,35 @@ document.addEventListener('click', function(e) {
                 // misma curva de aceleración) y tapa al naranja, sin colores intermedios.
                 var curtainEase = window.gsap ? gsap.parseEase('power3.inOut') : function (v) { return v; };
                 var exFull = false;
+                // El quiebre: el logo de arriba hace el mismo barrido que la cortina (copia azul debajo,
+                // la naranja se recorta de abajo hacia arriba) y el cursor pasa a azul a mitad de camino.
+                var brandBlue = false, logoP = -1, logoImgs = Array.prototype.slice.call(document.querySelectorAll('img[src*="fv-logo-vector"]'));  // todas las copias (header, menú)
+                if (logoImgs.length) fetch(logoImgs[0].getAttribute('src')).then(function (r) { return r.text(); }).then(function (t) {
+                    var u = URL.createObjectURL(new Blob([t.replace(/#FF6600/gi, '#2D47FE')], { type: 'image/svg+xml' }));
+                    document.documentElement.style.setProperty('--logo-blue', 'url("' + u + '")');
+                });
+                function setLogoSweep(p) {
+                    p = Math.round(p * 1000) / 1000;
+                    if (p === logoP) return;
+                    logoP = p;
+                    // El logo está girado: el degradé va en diagonal para que en pantalla suba de abajo hacia arriba.
+                    var h = (18 + p * 64).toFixed(1) + '%';  // la mancha ocupa el centro del recuadro
+                    var m = p <= 0 ? '' : p >= 1 ? 'linear-gradient(transparent, transparent)' : 'linear-gradient(48deg, transparent ' + h + ', #000 ' + h + ')';
+                    logoImgs.forEach(function (i) { i.style.webkitMaskImage = m; i.style.maskImage = m; });
+                    document.documentElement.classList.toggle('logo-sweep', p > 0);
+                }
+                function setBrandBlue(on) {
+                    if (on === brandBlue) return;
+                    brandBlue = on;
+                    document.documentElement.classList.toggle('brand-blue', on);
+                }
                 function maskColor(e) {
                     if (!exMask) return;
                     exFull = e >= 1;
                     // El hover que deja ver la foto solo vale con Extra en su tamaño real.
                     exMask.style.opacity = exFull && frame && frame.matches(':hover') ? '0' : '1';
                     var p = curtainEase(clamp01((e - 0.15) / 0.85));
+                    setBrandBlue(p >= 0.5); setLogoSweep(p);
                     if (p <= 0) { exMask.style.background = ''; return; }
                     if (p >= 1) { exMask.style.background = '#2D47FE'; return; }
                     var h = (p * 100).toFixed(2) + '%';
@@ -3506,6 +3529,13 @@ window.addEventListener('load', function () {
 /* La línea nueva reemplaza a la vertical propia de Process. */
 @media (min-width: 769px) { #process-line { display: none !important; } }
 /* "LET'S BUILD SOMETHING": contorno que se rellena cuando la bolita entra en la L. */
+/* Quiebre en Extra: el cursor pasa a azul (el logo lo cambia el script de Extra). */
+#view-cursor { transition: width 0.5s cubic-bezier(0.34,1.2,0.64,1), height 0.5s cubic-bezier(0.34,1.2,0.64,1), opacity 0.3s ease, background-color 0.4s ease !important; }
+html.brand-blue #view-cursor { background-color: #2D47FE !important; }
+/* Copia azul del logo debajo de la naranja (mismo giro que img:first-child), para el barrido de Extra. */
+.tt-logo a::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--logo-blue, none) center / contain no-repeat; transform: rotate(-48deg) scale(0.62) translate(5px, -1px); transition: all 0.7s cubic-bezier(0.34, 1.5, 0.9, 1); pointer-events: none; visibility: hidden; }
+html.logo-sweep .tt-logo a::before { visibility: visible; }
+.tt-logo a:hover::before, .tt-logo.intro-hover a::before { transform: rotate(2deg) scale(1.42) translate(-1px, 2px); }
 .lab-pill-blue { position: absolute; display: block; pointer-events: none; opacity: 0; margin: 0 !important; padding: 0 !important; max-width: none !important; }
 .lab-stain { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .lab-ink { position: absolute; }
