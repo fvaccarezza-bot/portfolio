@@ -1714,7 +1714,7 @@ document.addEventListener('click', function(e) {
                 <div class="mob-photo-wrap" style="display:none;">
                     <div class="mobile-hero-photo" style="position:relative;width:360px;height:360px;margin:0 auto;border-radius:0;overflow:hidden;">
                         <img id="mob-fede-blur" src="./assets/images/home/fede-blur.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;will-change:filter,transform;transition:none;" />
-                        <img id="mob-fede-solo" src="./assets/images/home/fede-solo.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;will-change:transform;transition:none;" />
+                        <img id="mob-fede-solo" src="./assets/images/home/fede-solo.webp" alt="" style="position:absolute;inset:0 0 0 1.5%;width:100%;height:100%;object-fit:cover;display:block;will-change:transform;transition:none;" />
                         <div style="position:absolute;inset:0;background:#FF6600;mix-blend-mode:multiply;pointer-events:none;opacity:1;"></div>
                     </div>
                     <div class="mob-photo-mask" id="mob-photo-mask"></div>
@@ -1897,7 +1897,7 @@ document.addEventListener('click', function(e) {
                     <div id="hola-foto" style="display:flex;flex-direction:row;align-items:stretch;justify-content:center;width:1000px;max-width:100%;margin:0 auto;gap:64px;">
                         <div style="flex:0 1 340px;min-width:0;position:relative;border-radius:10px;overflow:hidden;cursor:default;" id="fede-photo-wrap">
                             <img id="fede-blur-img" src="./assets/images/home/fede-blur.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;will-change:filter,transform;transition:none;" />
-                            <img id="fede-solo-img" src="./assets/images/home/fede-solo.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;will-change:transform;transition:none;" />
+                            <img id="fede-solo-img" src="./assets/images/home/fede-solo.webp" alt="" style="position:absolute;inset:0 0 0 1.5%;width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;will-change:transform;transition:none;" />
                             <div id="fede-orange-mask" style="position:absolute;inset:0;background:#FF6600;mix-blend-mode:multiply;border-radius:4px;pointer-events:none;transition:opacity 0.6s cubic-bezier(0.25,0.46,0.45,0.94);opacity:1;"></div>
                         </div>
                         <div id="about-text-col" style="flex:1 1 600px;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:24px;max-width:600px;">
@@ -1915,24 +1915,20 @@ document.addEventListener('click', function(e) {
             </div>
 
             <!-- LAB Stats: textos de abajo alineados a la izquierda y, con el cursor
-                 encima, cada carácter del número hace un "flip" (ver el script). -->
+                 encima, las cifras vuelven a girar como en la entrada (ver el script). -->
             <style>
             #stats-row .stats-row-item { align-items: flex-start; text-align: left; }
+            #stats-row .stats-row-num { color: #231F20; }  /* mismo negro que CORE */
             #stats-row .stats-row-label::before { left: 0; right: auto; }
-            /* "+" y "K" son <span> en línea: para poder girarlos tienen que ser
-               inline-block, alineados igual que las columnas de cifras (arriba, 1em). */
-            #stats-row .stats-row-num > span { display: inline-block; vertical-align: top; height: 1em; line-height: 1em; backface-visibility: hidden; }
             #stats-row .stats-row-label::before { transition: width .45s cubic-bezier(.22, 1, .36, 1); }
             #stats-row .stats-row-item:hover .stats-row-label::before { width: 100%; }
             </style>
             <script>
-            /* Hover: flip del número, como una paleta de cartel de aeropuerto. Cada
-               carácter se pliega hacia atrás hasta quedar de canto y vuelve desde el otro
-               lado hasta su lugar (nunca se ve el revés espejado), uno detrás del otro.
-               No cambia ninguna cifra. Las cifras las arma home-load-animations.js;
-               acá solo se giran.
-               AJUSTES: OUT = duración del pliegue (s); IN = de la vuelta (s);
-               STAG = desfase entre caracteres (s). */
+            /* Hover: las cifras dan una vuelta completa del rodillo, igual que cuando
+               cargan, y frenan en el mismo número. Arranca desde la misma cifra en la
+               primera vuelta de la tira (sin saltos). Las tiras las arma
+               home-load-animations.js (0-9 y después 0..cifra final).
+               AJUSTES: DUR = duración (s); STAG = desfase entre cifras (s). */
             window.addEventListener('load', function () {
                 var tries = 0;
                 (function init() {
@@ -1940,25 +1936,14 @@ document.addEventListener('click', function(e) {
                     if (window.innerWidth <= 768) return;
                     var row = document.getElementById('stats-row');
                     if (!row) return;
-                    var OUT = 0.18, IN = 0.42, STAG = 0.06;
+                    var DUR = 1.6, STAG = 0.08;
                     row.querySelectorAll('.stats-row-item').forEach(function (item) {
-                        var busy = false;
                         item.addEventListener('mouseenter', function () {
-                            if (busy) return;
-                            // Se buscan acá y no al arrancar: los caracteres se arman después
-                            // de que corre este script.
-                            var num = item.querySelector('.stats-row-num');
-                            var chars = num ? Array.prototype.slice.call(num.children) : [];
-                            if (!chars.length) return;
-                            var strip = num.querySelector('.stats-row-digit-strip');
-                            if (strip && gsap.isTweening(strip)) return; // todavía en la entrada
-                            busy = true;
-                            var tl = gsap.timeline({ onComplete: function () { gsap.set(chars, { clearProps: 'transform' }); busy = false; } });
-                            chars.forEach(function (ch, i) {
-                                tl.set(ch, { transformPerspective: 400, transformOrigin: '50% 50%' }, 0)
-                                  .to(ch, { rotationX: -90, duration: OUT, ease: 'power2.in' }, i * STAG)
-                                  .set(ch, { rotationX: 90 }, i * STAG + OUT)
-                                  .to(ch, { rotationX: 0, duration: IN, ease: 'back.out(1.6)' }, i * STAG + OUT);
+                            var strips = Array.prototype.slice.call(item.querySelectorAll('.stats-row-digit-strip'));
+                            if (!strips.length || strips.some(function (st) { return gsap.isTweening(st); })) return;  // todavía girando
+                            strips.forEach(function (st, i) {
+                                var cells = st.children.length, steps = cells - 1, target = steps - 10;  // misma cifra en la primera vuelta
+                                gsap.fromTo(st, { yPercent: -100 * target / cells }, { yPercent: -100 * steps / cells, duration: DUR, ease: 'expo.out', delay: i * STAG });
                             });
                         });
                     });
@@ -1968,16 +1953,16 @@ document.addEventListener('click', function(e) {
             <div id="stats-row" class="tt-section mob-no">
                 <div class="stats-row-grid">
                     <div class="stats-row-item">
-                        <div class="stats-row-num" data-count="+50">+50</div>
-                        <div class="stats-row-label">Projects<br>Completed</div>
+                        <div class="stats-row-num" data-count="+300">+300</div>
+                        <div class="stats-row-label">Files Named<br>Final_Final</div>
                     </div>
                     <div class="stats-row-item">
-                        <div class="stats-row-num" data-count="+16">+16</div>
-                        <div class="stats-row-label">Years Of<br>Experience</div>
+                        <div class="stats-row-num" data-count="+498">+498</div>
+                        <div class="stats-row-label">Fonts Installed<br>(10 Used)</div>
                     </div>
                     <div class="stats-row-item">
-                        <div class="stats-row-num" data-count="+45">+45</div>
-                        <div class="stats-row-label">Brands<br>Trusted</div>
+                        <div class="stats-row-num" data-count="12K">12K</div>
+                        <div class="stats-row-label">Assets<br>Created</div>
                     </div>
                     <div class="stats-row-item">
                         <div class="stats-row-num" data-count="76K">76K</div>
