@@ -2400,6 +2400,13 @@ document.addEventListener('click', function(e) {
                     var u = URL.createObjectURL(new Blob([t.replace(/#FF6600/gi, '#2D47FE')], { type: 'image/svg+xml' }));
                     document.documentElement.style.setProperty('--logo-blue', 'url("' + u + '")');
                 });
+                // Las imágenes de Extra se decodifican apenas cargan: si no, se hace justo cuando
+                // arranca el zoom (primer cuadro trabado).
+                if (frame) setTimeout(function () {
+                    Array.prototype.forEach.call(frame.querySelectorAll('img'), function (im) {
+                        if (im.src && im.decode) im.decode().catch(function () {});
+                    });
+                }, 1500);
                 function setLogoSweep(p) {
                     p = Math.round(p * 1000) / 1000;
                     if (p === logoP) return;
@@ -2457,7 +2464,7 @@ document.addEventListener('click', function(e) {
 
                 var s = 1, hold = 0, zoom = 0, grow = 0, extra = 0, baseMB = 0;
                 var Ox = 0, Oy = 0, Zmax = 1, y = 0, btnOff = 0, topOff = 0, frameOff = 0;
-                var triD = [[0, 0], [0, 0], [0, 0]], Px = 0, Py = 0, fbCx = 0;
+                var triD = [[0, 0], [0, 0], [0, 0]], Px = 0, Py = 0, fbCx = 0, fW = 0, fH = 0;
                 // ¿El triángulo ya cubre todo el rectángulo w x h? (las 4 esquinas adentro)
                 function triCovers(p, w, h) {
                     function side(a, b, x, yy) { return (b[0] - a[0]) * (yy - a[1]) - (b[1] - a[1]) * (x - a[0]); }
@@ -2525,6 +2532,7 @@ document.addEventListener('click', function(e) {
                         var Dw = extra * s - window.innerHeight / 2 + BOTTOM_GAP;
                         stage.style.marginBottom = Math.max(0, baseMB + extra + (Dw - D) / s) + 'px';
                     }
+                    if (frame) { fW = frame.offsetWidth; fH = frame.offsetHeight; }
                     findLineSTs();
                     update();
                 }
@@ -2543,7 +2551,7 @@ document.addEventListener('click', function(e) {
                         if (btns) btnOff = btns.getBoundingClientRect().bottom - cTop - y * s;
                         topOff = line1.getBoundingClientRect().top - cTop - y * s;
                     }
-                    if (frameBox) { var fb = frameBox.getBoundingClientRect(); frameOff = (fb.top + fb.bottom) / 2 - cTop; fbCx = (fb.left + fb.right) / 2; }
+                    if (frameBox && y <= hold) { var fb = frameBox.getBoundingClientRect(); frameOff = (fb.top + fb.bottom) / 2 - cTop; fbCx = (fb.left + fb.right) / 2; }
                     // Se frena cuando entran los botones enteros (o antes, si la frase ya
                     // estaría por salirse arriba).
                     var uTop = (TOP_GAP - (kTop + topOff - off * k)) / s;
@@ -2583,7 +2591,10 @@ document.addEventListener('click', function(e) {
                     var z = Math.pow(Zmax, t);
                     stage.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0) translate(' + Ox.toFixed(2) + 'px,' + Oy.toFixed(2) + 'px) scale(' + z.toFixed(4) + ') translate(' + (-Ox).toFixed(2) + 'px,' + (-Oy).toFixed(2) + 'px)';
                     // Ya adentro de la A la sección no se ve (pantalla = fondo): se apaga.
-                    stage.style.opacity = t >= 1 ? '0' : '';
+                    // (o antes: apenas el hueco de la A cubre toda la pantalla ya no se ve nada de
+                    // la frase, y dibujarla agrandada cientos de veces es lo que frena el final del zoom)
+                    var inA = t >= 1 || (t > 0.5 && triCovers(triD.map(function (d) { return [Px + d[0] * z, Py + d[1] * z]; }), iw, ih));
+                    stage.style.opacity = inA ? '0' : '';
                     // "WITH GOOD REASON": normal en la pausa; se apaga al arrancar el zoom
                     // (pasa por encima de la A y taparía el hueco).
                     if (withEl) {
@@ -2617,7 +2628,7 @@ document.addEventListener('click', function(e) {
                             playExtraIntro();
                             // triángulo en coordenadas propias del recuadro (antes de su
                             // translate/scale, que es como mide clip-path)
-                            var fw = frame.offsetWidth, fh = frame.offsetHeight;
+                            var fw = fW, fh = fH;  // medidas de layout(): leerlas acá, después de escribir, frena el cuadro
                             var Cx = fbCx, Cy = natY + ty * s, ks = s * fsc;
                             var pts = triD.map(function (d) {
                                 return [(Px + d[0] * z - Cx) / ks + fw / 2, (Py + d[1] * z - Cy) / ks + fh / 2];
