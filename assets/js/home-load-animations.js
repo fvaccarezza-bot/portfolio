@@ -139,7 +139,7 @@ window.addEventListener('load', () => {
         if (window.innerWidth <= 768) return; // mobile: these targets are display:none, do not request desktop assets
         var img = document.getElementById('footer-orange-img');
         if (!img) return;
-        img.src = './assets/images/home/desk-footer-orange-main.webp';
+        img.src = './assets/images/home/desk-footer-blue-main.webp';
     }
     swapFooterOrangeSVG();
     window.addEventListener('resize', swapFooterOrangeSVG);

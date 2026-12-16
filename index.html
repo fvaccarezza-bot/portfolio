@@ -108,21 +108,21 @@ document.querySelector('meta[name="viewport"]').setAttribute('content','width=14
 .faq-question:first-child { padding-top: 0; }
 .faq-question-inner { transition: transform 0.75s cubic-bezier(0.16,1,0.3,1); display:flex; flex-direction:column; gap:16px; }
 .faq-question-inner p { transition: color 0.75s ease; }
-.faq-question:hover .faq-q-row p, .faq-question:hover .faq-q-row p span { color: #FF6600 !important; }
+.faq-question:hover .faq-q-row p, .faq-question:hover .faq-q-row p span { color: #2D47FE !important; }
 .faq-q-num { display:inline-block; margin-right: 10px; }
 .faq-q-text { display:inline-block; transition: transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94); }
 .faq-question:hover .faq-q-text { transform: translateX(8px); }
-.fq-sep { width:50px; height:1px; background:#FF6600; flex-shrink:0; transition: width 0.75s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94); }
+.fq-sep { width:50px; height:1px; background:#2D47FE; flex-shrink:0; transition: width 0.75s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94); }
 .faq-question:hover .fq-sep { width:200px; }
 .faq-q-row { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .faq-q-row p { min-width:0; max-width: calc(100% - 32px); }
 .faq-answer-wrap { opacity:0; transform:translateY(0); transition: opacity 0.6s ease, transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94); position:absolute; left:0; right:0; top:100%; padding-bottom:24px; z-index:5; background:#F8F8F8; }
 .faq-question:hover .faq-answer-wrap { opacity:1; transform:translateY(8px); }
 @keyframes faq-plus-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
-.faq-plus { position:relative; width:16px; height:16px; flex-shrink:0; animation: faq-plus-breathe 2.2s ease-in-out infinite; }
+.faq-plus { position:relative; width:16px; height:16px; flex-shrink:0; animation: faq-plus-breathe 2.2s ease-in-out infinite; transition: rotate 0.8s cubic-bezier(0.34,1.56,0.64,1); }
 @media (max-width: 2559px) { .faq-plus { width:12px; height:12px; } }
 .faq-question:hover .faq-plus { animation-play-state: paused; }
-.faq-plus::before, .faq-plus::after { content:''; position:absolute; background:#FF6600; transition: transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94); }
+.faq-plus::before, .faq-plus::after { content:''; position:absolute; background:#2D47FE; transition: transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94); }
 .faq-plus::before { top:50%; left:0; width:100%; height:2px; transform:translateY(-50%); }
 .faq-plus::after { left:50%; top:0; width:2px; height:100%; transform:translateX(-50%); }
 .faq-question:hover .faq-plus::after { transform: translateX(-50%) rotate(90deg); }
@@ -130,9 +130,9 @@ document.querySelector('meta[name="viewport"]').setAttribute('content','width=14
 .process-step > div:first-child, .process-step > div:last-child { transition: transform 0.75s cubic-bezier(0.16,1,0.3,1); }
 .process-step > div:first-child { transition: transform 0.75s cubic-bezier(0.16,1,0.3,1), color 0.75s ease; }
 .process-step > div:last-child p { transition: color 0.75s ease; }
-.process-step:hover > div:first-child { transform: translateX(-8px); color: #FF6600 !important; }
+.process-step:hover > div:first-child { transform: translateX(-8px); color: #2D47FE !important; }
 .process-step:hover > div:last-child { transform: translateX(8px); }
-.process-step:hover > div:last-child p:first-of-type { color: #FF6600 !important; }
+.process-step:hover > div:last-child p:first-of-type { color: #2D47FE !important; }
 /* Flow dots: hovered one grows slightly, the rest shrink slightly. */
 .process-dot { left: 1px; transition: transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94); }
 .process-step:hover .process-dot { transform: scale(1.3); }
@@ -2402,6 +2402,26 @@ document.addEventListener('click', function(e) {
                 var exSec = document.getElementById('extra-section');
                 var frame = document.getElementById('deck-guidelines-frame');
                 var frameBox = frame && frame.parentElement;
+                var exMask = document.getElementById('extra-orange-mask');
+                // La máscara naranja de Extra pasa a azul mientras dura el acercamiento, con una
+                // cortina como la del loader: el azul sube de abajo hacia arriba (borde nítido,
+                // misma curva de aceleración) y tapa al naranja, sin colores intermedios.
+                var curtainEase = window.gsap ? gsap.parseEase('power3.inOut') : function (v) { return v; };
+                var exFull = false;
+                function maskColor(e) {
+                    if (!exMask) return;
+                    exFull = e >= 1;
+                    // El hover que deja ver la foto solo vale con Extra en su tamaño real.
+                    exMask.style.opacity = exFull && frame && frame.matches(':hover') ? '0' : '1';
+                    var p = curtainEase(clamp01((e - 0.15) / 0.85));
+                    if (p <= 0) { exMask.style.background = ''; return; }
+                    if (p >= 1) { exMask.style.background = '#2D47FE'; return; }
+                    var h = (p * 100).toFixed(2) + '%';
+                    exMask.style.background = 'linear-gradient(to top, #2D47FE ' + h + ', #FF6600 ' + h + ')';
+                }
+                // home-load-animations.js apaga la máscara al pasar el mouse: mientras dura el
+                // zoom se vuelve a prender (en el turno siguiente, así queda después del suyo).
+                if (frame && exMask) frame.addEventListener('mouseenter', function () { setTimeout(function () { if (!exFull) exMask.style.opacity = '1'; }, 0); });
                 if (!line1 || !line2) return;
                 // El zoom se calcula desde la esquina superior izquierda del stage.
                 stage.style.transformOrigin = '0 0';
@@ -2418,6 +2438,9 @@ document.addEventListener('click', function(e) {
                    A_X / A_Y = centro del hueco de la "A" dentro de services-2.svg
                    (1106x134); A_R = radio aproximado de ese hueco. */
                 var HOLD = 0.35, ZOOM = 1.3, GROW = 0.6, EX_FROM = 0.6;
+                // EX_LIFT = cuánto más abajo arranca Extra (en pantallas): mientras se acerca
+                // va subiendo apenas hasta su lugar.
+                var EX_LIFT = 0.08;
                 // Vértices del hueco triangular de la A en services-2.svg (medidos
                 // renderizándolo; apenas agrandados para tapar el borde suavizado).
                 var A_TRI = [[546.9, 41.4], [559.05, 76.45], [534.85, 76.45]];
@@ -2570,14 +2593,16 @@ document.addEventListener('click', function(e) {
                         var e = clamp01((y - hold) / (extra - hold));
                         if (y <= hold) {
                             frame.style.translate = ''; frame.style.scale = ''; frame.style.clipPath = '';
+                            maskColor(0);  // antes del zoom: naranja
                             frame.style.opacity = y > 0 ? '0' : '';
                             if (exSec) exSec.style.background = y > 0 ? 'transparent' : '';
                         } else {
                             // su fondo taparía el zoom (queda encima de Services)
                             if (exSec) exSec.style.background = 'transparent';
                             var natY = kTop + frameOff - off * k;
-                            var ty = Math.min(0, (ih / 2 - natY) / s);
+                            var ty = Math.min(0, (ih / 2 - natY) / s) + (ih / s) * EX_LIFT * (1 - smooth(e));  // + sube apenas mientras se acerca
                             var fsc = EX_FROM + (1 - EX_FROM) * smooth(e);
+                            maskColor(e);
                             frame.style.translate = '0px ' + ty.toFixed(1) + 'px';
                             frame.style.scale = e >= 1 ? '' : fsc.toFixed(4);
                             frame.style.opacity = '';
@@ -2775,29 +2800,29 @@ document.addEventListener('click', function(e) {
             <div class="tt-section-inner tt-wrap">
                 <div class="faq-block-wrap" style="margin:0 auto;display:flex;flex-direction:row;gap:80px;align-items:stretch;">
                     <div class="faq-questions-wrap" style="display:flex;flex-direction:column;justify-content:space-between;width:460px;flex-shrink:0;position:relative;">
-                        <div id="process-line" style="position:absolute;width:1px;background:#FF6600;transform:scaleY(0);transform-origin:top;z-index:0;filter:blur(20px);"></div>
+                        <div id="process-line" style="position:absolute;width:1px;background:#2D47FE;transform:scaleY(0);transform-origin:top;z-index:0;filter:blur(20px);"></div>
                         <!-- step 01 -->
                         <div class="process-step" style="display:flex;flex-direction:row;align-items:flex-start;opacity:0;transform:translateY(20px);filter:blur(20px);">
                             <div style="font-family:'PP Telegraf',sans-serif;font-size:26px;font-weight:800;color:#3A3A39;line-height:1;width:80px;flex-shrink:0;">(01)</div>
-                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#FF6600;position:relative;z-index:1;"></div></div>
+                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#2D47FE;position:relative;z-index:1;"></div></div>
                             <div style="padding-top:4px;"><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-caps);font-weight:400;color:#3A3A39;letter-spacing:0.4em;text-transform:uppercase;margin:0 0 8px;">Get The Context</p><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-body);font-weight:400;color:#3A3A39;margin:0;line-height:1.6;">You tell me what you need. I ask questions<br class="br-desktop-only"> until I understand the idea.</p></div>
                         </div>
                         <!-- step 02 -->
                         <div class="process-step" style="display:flex;flex-direction:row;align-items:flex-start;opacity:0;transform:translateY(20px);filter:blur(20px);">
                             <div style="font-family:'PP Telegraf',sans-serif;font-size:26px;font-weight:800;color:#3A3A39;line-height:1;width:80px;flex-shrink:0;">(02)</div>
-                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#FF6600;position:relative;z-index:1;"></div></div>
+                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#2D47FE;position:relative;z-index:1;"></div></div>
                             <div style="padding-top:4px;"><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-caps);font-weight:400;color:#3A3A39;letter-spacing:0.4em;text-transform:uppercase;margin:0 0 8px;">Find A Direction</p><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-body);font-weight:400;color:#3A3A39;margin:0;line-height:1.6;">I explore a few ways forward and we agree<br class="br-desktop-only"> on a direction before going too deep.</p></div>
                         </div>
                         <!-- step 03 -->
                         <div class="process-step" style="display:flex;flex-direction:row;align-items:flex-start;opacity:0;transform:translateY(20px);filter:blur(20px);">
                             <div style="font-family:'PP Telegraf',sans-serif;font-size:26px;font-weight:800;color:#3A3A39;line-height:1;width:80px;flex-shrink:0;">(03)</div>
-                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#FF6600;position:relative;z-index:1;"></div></div>
+                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#2D47FE;position:relative;z-index:1;"></div></div>
                             <div style="padding-top:4px;"><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-caps);font-weight:400;color:#3A3A39;letter-spacing:0.4em;text-transform:uppercase;margin:0 0 8px;">Make It Real</p><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-body);font-weight:400;color:#3A3A39;margin:0;line-height:1.6;">I design, refine and build things out.<br> You'll see progress along the way.</p></div>
                         </div>
                         <!-- step 04 -->
                         <div class="process-step" style="display:flex;flex-direction:row;align-items:flex-start;opacity:0;transform:translateY(20px);filter:blur(20px);">
                             <div style="font-family:'PP Telegraf',sans-serif;font-size:26px;font-weight:800;color:#3A3A39;line-height:1;width:80px;flex-shrink:0;">(04)</div>
-                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#FF6600;position:relative;z-index:1;"></div></div>
+                            <div style="padding-right:24px;padding-top:2px;flex-shrink:0;"><div class="process-dot" style="width:12px;height:12px;border-radius:50%;background:#2D47FE;position:relative;z-index:1;"></div></div>
                             <div style="padding-top:4px;"><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-caps);font-weight:400;color:#3A3A39;letter-spacing:0.4em;text-transform:uppercase;margin:0 0 8px;">Tweak Together</p><p style="font-family:'PP Telegraf',sans-serif;font-size:var(--fv-body);font-weight:400;color:#3A3A39;margin:0;line-height:1.6;">We review, adjust and get it where it<br class="br-desktop-only"> needs to be. Simple as that.</p></div>
                         </div>
                     </div>
@@ -2843,7 +2868,7 @@ document.addEventListener('click', function(e) {
         </div>
 
         <footer id="contact" class="tt-section">
-            <div id="footer-bg-orange" style="position:absolute;bottom:0;left:0;width:100%;z-index:1;pointer-events:none;"><img id="footer-orange-img" data-dsrc="./assets/images/home/desk-footer-orange-main.webp" alt="" style="width:100%;height:auto;display:block;" /></div>
+            <div id="footer-bg-orange" style="position:absolute;bottom:0;left:0;width:100%;z-index:1;pointer-events:none;"><img id="footer-orange-img" data-dsrc="./assets/images/home/desk-footer-blue-main.webp" alt="" style="width:100%;height:auto;display:block;" /></div>
             <div class="mob-footer">
                 <div class="mob-footer-shapes" style="z-index:1;"><img class="mob-footer-shape-orange" src="./assets/svg/mobile-footer-orange-shape.svg" alt="" /></div>
                 <div class="mob-footer-content" style="display:flex !important;flex-direction:column;align-items:center;gap:0;width:100%;padding:60px 0 0;position:relative;z-index:10;">
@@ -3474,18 +3499,19 @@ window.addEventListener('load', function () {
 .lab-flow-line .fg.blue { stroke: #2D47FE; }
 .lab-flow-line .fg { fill: none; stroke: rgba(58, 58, 57, 0.28); stroke-width: 1; stroke-linecap: butt; stroke-linejoin: round; }
 .lab-flow-line .dot { fill: #2D47FE; }
-.lab-flow-line .start { fill: rgba(58, 58, 57, 0.35); }
-.lab-flow-line .ping { fill: none; stroke: var(--color-fede-orange, #ff6600); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.lab-flow-line .start { fill: #2D47FE; }
+.lab-flow-line .ping { fill: none; stroke: #2D47FE; stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
 .lab-flow-line .ping.hit { animation: lab-flow-ping 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 @keyframes lab-flow-ping { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.9); } }
 /* La línea nueva reemplaza a la vertical propia de Process. */
 @media (min-width: 769px) { #process-line { display: none !important; } }
 /* "LET'S BUILD SOMETHING": contorno que se rellena cuando la bolita entra en la L. */
+.lab-pill-blue { position: absolute; display: block; pointer-events: none; opacity: 0; margin: 0 !important; padding: 0 !important; max-width: none !important; }
 .lab-stain { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .lab-ink { position: absolute; }
 .lab-ink svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .lab-ink path { fill: none !important; stroke: #222222; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
-@media (max-width: 768px) { .lab-flow-line, .lab-stain { display: none; } }
+@media (max-width: 768px) { .lab-flow-line, .lab-stain, .lab-pill-blue { display: none; } }
 </style>
 <script>
 window.addEventListener('load', function () {
@@ -3641,6 +3667,55 @@ window.addEventListener('load', function () {
         }
         if (window.gsap) gsap.ticker.add(function () { if (built) clipAtL(); if (stain) syncStain(); });
 
+        // Pills naranjas (Testimonials / FAQ / Process): cuando la bolita baja hacia ellas se
+        // pintan de azul con un fundido (copia azul del mismo SVG encima).
+        // Se pinta recién cuando la bolita llega a la altura de la pill, con un fundido de
+        // PILL_MIN_S (aunque el scroll vaya rápido). Si se vuelve para arriba, vuelve a naranja.
+        var pills = [];
+        function makePills() {
+            if (pills.length) return;
+            ['testi-tag-img', 'faq-pill-1', 'faq-pill-2'].forEach(function (id) {
+                var o = document.getElementById(id);
+                if (!o || !o.parentElement) return;
+                var n = document.createElement('img');
+                n.alt = ''; n.setAttribute('aria-hidden', 'true'); n.className = 'lab-pill-blue';
+                if (getComputedStyle(o.parentElement).position === 'static') o.parentElement.style.position = 'relative';
+                o.parentElement.appendChild(n);
+                var p = { o: o, n: n, a: '', key: '' };
+                pills.push(p);
+                fetch(o.currentSrc || o.src).then(function (r) { return r.text(); }).then(function (t) {
+                    n.src = URL.createObjectURL(new Blob([t.replace(/#FF6600/gi, '#2D47FE')], { type: 'image/svg+xml' }));
+                });
+            });
+        }
+        // La copia sigue a la pill (su entrada con transform/blur) y queda en el mismo lugar.
+        function syncPills() {
+            for (var i = 0; i < pills.length; i++) {
+                var p = pills[i], o = p.o, n = p.n;
+                var cs = getComputedStyle(o);  // transform/blur pueden venir del CSS o de GSAP
+                var key = o.offsetLeft + ',' + o.offsetTop + ',' + o.offsetWidth + ',' + o.offsetHeight + '|' + cs.transform + '|' + cs.filter;
+                if (key !== p.key) {
+                    p.key = key;
+                    n.style.left = o.offsetLeft + 'px'; n.style.top = o.offsetTop + 'px';
+                    n.style.width = o.offsetWidth + 'px'; n.style.height = o.offsetHeight + 'px';
+                    n.style.transform = cs.transform === 'none' ? '' : cs.transform; n.style.filter = cs.filter === 'none' ? '' : cs.filter;
+                }
+            }
+        }
+        // Aunque el scroll vaya rápido, el color no cambia más rápido que PILL_MIN_S (sin saltos).
+        var PILL_MIN_S = 0.9, pillT = 0;
+        function stepPills() {
+            var now = performance.now(), dt = pillT ? Math.min(0.1, (now - pillT) / 1000) : 0; pillT = now;
+            for (var i = 0; i < pills.length; i++) {
+                var p = pills[i], cur = p.cur || 0, tg = p.target || 0;
+                if (cur === tg) continue;
+                var mx = dt / PILL_MIN_S, d = tg - cur;
+                cur = Math.abs(d) <= mx ? tg : cur + (d > 0 ? mx : -mx);
+                p.cur = cur; p.n.style.opacity = (cur * cur * (3 - 2 * cur)).toFixed(3);  // suave al empezar y al terminar
+            }
+        }
+        if (window.gsap) gsap.ticker.add(function () { if (pills.length) { syncPills(); stepPills(); } });
+
         var len = 0, S = [], built = false;  // S: muestras {l, x, y, t}
         function build() {
             var pluses = Array.prototype.slice.call(faq.querySelectorAll('.faq-plus')).filter(function (e) { return e.offsetWidth; });
@@ -3717,10 +3792,16 @@ window.addEventListener('load', function () {
                 var c = document.createElementNS(NS, 'circle');
                 c.setAttribute('class', 'ping'); c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); c.setAttribute('r', 9);
                 pingLayer.appendChild(c);
-                var step = e.classList.contains('process-dot') ? e.closest('.process-step') : null;
+                var step = e.classList.contains('process-dot') ? e.closest('.process-step') : e.closest('.faq-question');  // lo que aparece al pasar la bolita
+                var plus = e.classList.contains('faq-plus') ? e : null;
                 var was = oldMarks[mi] ? oldMarks[mi].hit : false;
                 // (ya pasada: sin anillo nuevo)
-                return { l: best.l, c: c, hit: was, step: step };
+                return { l: best.l, c: c, hit: was, step: step, plus: plus };
+            });
+            makePills();
+            pills.forEach(function (p) {  // primer punto de la línea a la altura de la pill
+                var q = center(p.o); p.l = len;
+                for (var j = 0; j < S.length; j++) if (S[j].y >= q.y) { p.l = S[j].l; break; }
             });
             built = true;
             draw();
@@ -3749,6 +3830,7 @@ window.addEventListener('load', function () {
             box.classList.toggle('is-on', fill > 0);
             var pt = fg.getPointAtLength(fill);
             headDot.setAttribute('cx', pt.x); headDot.setAttribute('cy', pt.y); headY = pt.y;
+            for (var pI = 0; pI < pills.length; pI++) pills[pI].target = fill > 0 && fill >= pills[pI].l ? 1 : 0;  // el fundido lo hace el ticker
             var gt = Math.min(1, Math.max(0, (pt.y - gy1) / (gy2 - gy1)));  // la bolita cambia de color con la línea
             headDot.style.fill = gt > 0 ? 'rgb(' + Math.round(45 + (34 - 45) * gt) + ',' + Math.round(71 + (34 - 71) * gt) + ',' + Math.round(254 + (34 - 254) * gt) + ')' : '';
             headDot.style.opacity = fill > 0 ? 1 : 0;  // al final queda escondida detrás de la L
@@ -3756,13 +3838,15 @@ window.addEventListener('load', function () {
                 var mk = marks[mI], on = fill >= mk.l;
                 if (on !== mk.hit) {
                     mk.hit = on; mk.c.classList.toggle('hit', on);
-                    // Cada paso de Process aparece cuando la bolita llega a su círculo.
+                    // Cada paso de Process / pregunta de las FAQ aparece cuando la bolita llega a su círculo / "+".
                     if (mk.step && window.gsap) {
                         gsap.killTweensOf(mk.step);
                         gsap.to(mk.step, on
                             ? { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power3.out' }
                             : { opacity: 0, y: 20, filter: 'blur(20px)', duration: 0.4, ease: 'power2.in' });
                     }
+                    // El "+" de la FAQ da media vuelta cuando la bolita lo empuja.
+                    if (mk.plus) mk.plus.style.rotate = on ? '180deg' : '0deg';
                 }
             }
         }
@@ -3774,7 +3858,8 @@ window.addEventListener('load', function () {
         var stepsTaken = false;
         function takeSteps() {
             if (stepsTaken || !window.gsap) return;
-            var steps = document.querySelectorAll('#faq-section-2 .process-step');
+            // Pasos de Process y preguntas de las FAQ: los maneja la bolita (no entran todos juntos).
+            var steps = document.querySelectorAll('#faq-section-2 .process-step, #faq-section .faq-question');
             if (!steps.length) return;
             stepsTaken = true;
             steps.forEach(function (st) {
