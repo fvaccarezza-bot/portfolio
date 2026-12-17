@@ -100,7 +100,7 @@ window.addEventListener('load', () => {
         }
         var testiTagImg = document.getElementById('testi-tag-img');
         if (testiTagImg) {
-            testiTagImg.src = isUWTesti ? './assets/svg/pill-somekind-uw.svg' : './assets/svg/pill-somekind.svg';
+            testiTagImg.src = isUWTesti ? './assets/svg/pill-somekind-uw-blue.svg' : './assets/svg/pill-somekind-blue.svg';
         }
     }
     swapTestiSVG();
