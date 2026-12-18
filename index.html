@@ -3728,6 +3728,8 @@ window.addEventListener('load', function () {
             var y0 = ex.y + ex.h - 110;
             var y1 = (tag && tag.offsetWidth ? pos(tag).y : te.y + 60) - 90;
             var xl = Math.max(40, (phraseClip ? pos(phraseClip).x : 300) - 100);
+            // Retina (no UW): "THEY SAID IT" es más ancho, la bajada se aleja de la T.
+            if (window.matchMedia('(min-resolution: 2dppx) and (max-width: 2559px)').matches) xl = Math.max(40, xl - 80);
             var fq = pos(faq);
             var y2 = (te.y + te.h + fq.y + 100) / 2;   // a mitad de camino entre las cards y las FAQ
             var pFirst = center(pluses[0]), pLast = center(pluses[pluses.length - 1]);
