@@ -2843,6 +2843,71 @@ document.addEventListener('click', function(e) {
             </div>
         </div>
 
+        <script>
+        /* Stickers de la bolsita: movimiento sutil al pasar el mouse. Se corren/inclinan un poco
+           (máx 12px / 4deg) según la dirección del cursor y vuelven a su lugar con un resorte.
+           No toca _baseX/_baseY ni data-rot, así el drag de home-mobile-interactions.js no cambia. */
+        (function () {
+            if (window.innerWidth <= 768) return;
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            var scene = document.querySelector('.stickers-scene');
+            if (!scene) return;
+            var items = Array.prototype.map.call(scene.querySelectorAll('.stk-wrap:not([data-bolsita])'), function (w) {
+                return { w: w, img: w.querySelector('.stk'), vx: 0, vy: 0, va: 0 };
+            });
+            var mx = -1e4, my = -1e4, pmx = null, pmy = null, visible = false, ready = false, armed = false, raf = 0, idle = 0;
+            window.addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; idle = 0; kick(); }, { passive: true });
+            // Esperar a que termine el reparto inicial (GSAP 2.2s desde que la escena entra).
+            if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
+                visible = en[0].isIntersecting;
+                if (visible && !armed) { armed = true; setTimeout(function () { ready = true; }, 2600); }
+                kick();
+            }).observe(scene);
+            function tick() {
+                raf = 0;
+                if (!visible || !ready) { pmx = mx; pmy = my; return; }
+                var mvx = pmx === null ? 0 : mx - pmx, mvy = pmy === null ? 0 : my - pmy;
+                pmx = mx; pmy = my;
+                var sp = Math.hypot(mvx, mvy);
+                if (sp > 25) { mvx *= 25 / sp; mvy *= 25 / sp; sp = 25; }
+                var moving = false;
+                for (var i = 0; i < items.length; i++) {
+                    var it = items[i], img = it.img;
+                    if (!img || !img.offsetWidth) continue;
+                    if (img.classList.contains('is-grabbed')) { it.ox = it.oy = it.oa = it.vx = it.vy = it.va = 0; it.on = false; continue; }
+                    it.ox = it.ox || 0; it.oy = it.oy || 0; it.oa = it.oa || 0;
+                    if (sp > 0.5) {
+                        var r = img.getBoundingClientRect();
+                        var dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2);
+                        var R = Math.max(r.width, r.height) / 2 + 10, dist = Math.hypot(dx, dy);
+                        if (dist < R) {
+                            var f = 1 - dist / R;
+                            it.vx += mvx * 0.06 * f; it.vy += mvy * 0.06 * f;
+                            it.va += (dx * mvy - dy * mvx) / (R * R) * 3 * f;
+                        }
+                    }
+                    // resorte: vuelve a su lugar
+                    it.vx += -it.ox * 0.08; it.vy += -it.oy * 0.08; it.va += -it.oa * 0.08;
+                    it.vx *= 0.8; it.vy *= 0.8; it.va *= 0.8;
+                    it.ox = Math.max(-12, Math.min(12, it.ox + it.vx));
+                    it.oy = Math.max(-12, Math.min(12, it.oy + it.vy));
+                    it.oa = Math.max(-4, Math.min(4, it.oa + it.va));
+                    if (Math.abs(it.ox) + Math.abs(it.oy) + Math.abs(it.oa) + Math.abs(it.vx) + Math.abs(it.vy) + Math.abs(it.va) < 0.03) {
+                        if (it.on) { it.ox = it.oy = it.oa = it.vx = it.vy = it.va = 0; it.on = false; apply(it); }
+                        continue;
+                    }
+                    moving = true; it.on = true; apply(it);
+                }
+                if (moving || idle++ < 3) kick();
+            }
+            function apply(it) {
+                var w = it.w, x = (w._baseX || 0) + it.ox, y = (w._baseY || 0) + it.oy, rot = (parseFloat(w.dataset.rot) || 0) + it.oa;
+                w.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) rotate(' + rot.toFixed(2) + 'deg)';
+            }
+            function kick() { if (!raf && visible) raf = requestAnimationFrame(tick); }
+        })();
+        </script>
+
         <div id="faq-section-2" class="tt-section mob-no" style="position:relative;z-index:2;background:#F8F8F8;padding-top:100px;padding-bottom:300px;">
             <div class="tt-section-inner tt-wrap">
                 <div class="faq-block-wrap" style="margin:0 auto;display:flex;flex-direction:row;gap:80px;align-items:stretch;">

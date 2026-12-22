@@ -1294,5 +1294,38 @@
           }
       });
       </script>
+      <script>
+      /* Movimiento de la galería (desktop):
+         1) Parallax suave: cada foto suelta se desplaza ±16px según su posición en pantalla (sin recorte).
+         2) Velocidad: al scrollear rápido las fotos se achican apenas (hasta 3%) y vuelven al frenar.
+         Usa las props CSS `translate` / `scale`, independientes del transform que animan los reveals. */
+      (function () {
+          if (window.innerWidth <= 768) return;
+          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (reduce) return;
+          var items = Array.prototype.slice.call(document.querySelectorAll('.work-gallery > *'));
+          var inner = Array.prototype.slice.call(document.querySelectorAll('.work-gallery > img'));
+          var lastY = null, vel = 0, sc = 1;
+          function frame() {
+              var sb = window.Scrollbar && Scrollbar.get(document.getElementById('scroll-container'));
+              var y = sb ? sb.offset.y : (window.scrollY || 0), vh = window.innerHeight;
+              var dy = lastY === null ? 0 : y - lastY; lastY = y;
+              vel += (Math.abs(dy) - vel) * 0.15;
+              var target = 1 - Math.min(vel * 0.0012, 0.03);
+              sc += (target - sc) * 0.12;
+              var s = Math.abs(sc - 1) < 0.0005 ? '' : sc.toFixed(4);
+              for (var i = 0; i < items.length; i++) items[i].style.scale = s;
+              for (var j = 0; j < inner.length; j++) {
+                  var r = inner[j].getBoundingClientRect(), own = parseFloat(inner[j].dataset.par || 0);
+                  if (r.bottom < -50 || r.top > vh + 50) continue;
+                  var p = (r.top - own + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2);   // -1 arriba … 1 abajo
+                  p = Math.max(-1, Math.min(1, p));
+                  var t = (-p * 16).toFixed(1); inner[j].dataset.par = t; inner[j].style.translate = '0 ' + t + 'px';
+              }
+              requestAnimationFrame(frame);
+          }
+          requestAnimationFrame(frame);
+      })();
+      </script>
    </body>
 </html>
