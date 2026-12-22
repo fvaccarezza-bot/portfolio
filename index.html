@@ -38,7 +38,7 @@ document.querySelector('meta[name="viewport"]').setAttribute('content','width=14
 <link rel="stylesheet" href="./assets/vendor/theme.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/fonts/fonts.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/css/config.css?v=20260815-01">
-<link rel="stylesheet" href="./assets/css/fede.css?v=20261217-01" />
+<link rel="stylesheet" href="./assets/css/fede.css?v=20261222-01" />
 <link rel="stylesheet" href="./assets/css/preload.css?v=20260815-01">
 <link rel="stylesheet" href="./assets/css/gallery.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/css/modal.css?v=20260829-02" />
@@ -2021,8 +2021,11 @@ document.addEventListener('click', function(e) {
                         <div class="card" id="michi"><a href="https://www.behance.net/gallery/162858615/Michi-Dine-In-Take-Away" target="_blank" class="stamp" data-vt-mode="fade"><img src="./assets/svg/stamp/project-be.svg" alt="" /><img src="./assets/svg/stamp/project-be-a.svg" class="join" alt="" /><img src="./assets/svg/stamp/project-be-b.svg" class="inside" alt="" /></a><a class="media" href="work/michi/" alt="michi" data-vt-mode="slide"><img class="img-base" loading="lazy" decoding="async" src="./assets/images/home/michi-b.jpg" alt="MICHI BISTRO" /><img class="img-hover" loading="lazy" decoding="async" src="./assets/images/home/michi.jpg" alt="" aria-hidden="true" /></a><div class="meta"><h3>MICHI BISTRO</h3><p>concept branding</p><p>(006)</p><span class="meta-name">Michi Bistro</span><span class="meta-num">(006)</span></div></div>
                         <div class="card" id="broke"><a href="https://www.behance.net/gallery/161530441/Broke-Music" target="_blank" class="stamp" data-vt-mode="fade"><img src="./assets/svg/stamp/project-be.svg" alt="" /><img src="./assets/svg/stamp/project-be-a.svg" class="join" alt="" /><img src="./assets/svg/stamp/project-be-b.svg" class="inside" alt="" /></a><a class="media" href="work/broke/" alt="broke" data-vt-mode="slide"><img class="img-base" loading="lazy" decoding="async" src="./assets/images/home/broke-b.jpg" alt="Broke" /><img class="img-hover" loading="lazy" decoding="async" src="./assets/images/home/broke.jpg" alt="" aria-hidden="true" /></a><div class="meta"><h3>BROKE</h3><p>branding</p><p>(007)</p><span class="meta-name">Broke</span><span class="meta-num">(007)</span></div></div>
                         <div class="card" id="big-mother-energy"><a class="media" href="work/big-mother-energy/" alt="big-mother-energy" data-vt-mode="slide"><img class="img-base" loading="lazy" decoding="async" src="./assets/images/home/big-mother-energy-b.jpg" alt="Big Mother Energy" loading="lazy" /><img class="img-hover" loading="lazy" decoding="async" src="./assets/images/home/big-mother-energy.jpg" alt="" aria-hidden="true" /></a><div class="meta"><h3>Big Mother Energy</h3><p>branding</p><p>(008)</p><span class="meta-name">Big Mother Energy</span><span class="meta-num">(008)</span></div></div>
+                        <!-- Product + Web apiladas: ocupan el lugar de una card (desktop). En mobile display:contents. -->
+                        <div class="card-stack">
                         <div class="card" id="product"><a class="media" href="work/product/" alt="product" data-vt-mode="slide"><img class="img-base" loading="lazy" decoding="async" src="./assets/images/home/product-b.jpg" alt="PRODUCT" /><img class="img-hover" loading="lazy" decoding="async" src="./assets/images/home/product.jpg" alt="" aria-hidden="true" /></a><div class="meta"><h3>PRODUCT</h3><p>(009)</p><span class="meta-name">Product</span><span class="meta-num">(009)</span></div></div>
                         <div class="card" id="web"><a class="media" href="work/web/" alt="web" data-vt-mode="slide"><img class="img-base" loading="lazy" decoding="async" src="./assets/images/home/web-b.jpg" alt="Web" /><img class="img-hover" loading="lazy" decoding="async" src="./assets/images/home/web.jpg" alt="" aria-hidden="true" /></a><div class="meta"><h3>WEB</h3><p>(010)</p><span class="meta-name">Web</span><span class="meta-num">(010)</span></div></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3182,6 +3185,15 @@ document.addEventListener('click', function(e) {
         will-change: transform;
     }
     #works .gallery .card { flex: 0 0 auto; width: 1000px; }
+    /* Product + Web apiladas: el contenedor ocupa el ancho de una card y cada
+       foto es una franja, así el bloque mide lo mismo que una card normal
+       (75 sello + 563 foto + 54 textos). Franja = (563 - 54 - 44) / 2. El gap
+       es más grande que el aire foto-texto, así "PRODUCT (009)" se lee de la foto de arriba. */
+    #works .gallery .card-stack { flex: 0 0 auto; width: 1000px; display: flex; flex-direction: column; gap: 44px; }
+    #works .gallery .card-stack .card { width: 100%; }
+    #works .gallery .card-stack .card + .card { padding-top: 0; }
+    #works .card-stack .media { aspect-ratio: 1000 / 232.5; }
+    #works .card-stack .media img { height: 100%; object-fit: cover; }
     /* Sin flotado en las cards (card-float del bloque de la galería) */
     #works .gallery .card.in-view { animation: none !important; }
     #works .tt-section-inner { position: relative; will-change: transform; }
@@ -3209,7 +3221,9 @@ document.addEventListener('click', function(e) {
 @media (min-width: 2560px) {
     #works .gallery { align-self: flex-start; }
     #works .gallery .card { width: 1200px; }
+    #works .gallery .card-stack { width: 1200px; }
 }
+@media (max-width: 768px) { .card-stack { display: contents; } }
 @media (max-width: 768px) { .lab-works-line { display: none; } }
 </style>
 <script>
@@ -3317,7 +3331,8 @@ window.addEventListener('load', function () {
             lineLen = lineFg.getTotalLength();
             lineFg.style.strokeDasharray = lineLen;
         }
-        var imgs = cards.map(function (c) { return c.querySelector('.media'); });
+        // En el bloque apilado (Product + Web) el parallax va en el contenedor y lo heredan las dos fotos.
+        var imgs = cards.map(function (c) { return c.classList.contains('card-stack') ? c : c.querySelector('.media'); });
 
         // Una sola medición en reposo: alto extra real (= recorrido / SPEED),
         // escala de ui-scale.js, y dónde estaría la galería con scroll 0.
@@ -3706,16 +3721,92 @@ window.addEventListener('load', function () {
                 n.style.webkitMaskImage = mOut; n.style.maskImage = mOut;
             }
         }
+        // Hover letra por letra (con el relleno completo): al entrar a una letra, desde ese
+        // punto se vacía y vuelve a contorno (el relleno al revés); al salir se vuelve a
+        // llenar. Barriendo con el mouse queda una ola que recorre las letras.
+        // Cada letra es un <path> del SVG: su caja define dónde actúa su círculo.
+        var stainMax = 0, wave = { on: false, mx: -1e4, my: -1e4 };
+        var CMP_STD = window.CSS && CSS.supports && CSS.supports('mask-composite', 'exclude');
+        window.addEventListener('mousemove', function (e) { wave.mx = e.clientX; wave.my = e.clientY; }, { passive: true });
+        function letters(n) {
+            if (n.lab_L) return n.lab_L;
+            var sv = n.querySelector('svg'), vb = sv && sv.viewBox && sv.viewBox.baseVal;
+            if (!vb || !vb.width) return null;
+            n.lab_L = Array.prototype.map.call(n.querySelectorAll('path'), function (p) {
+                var b = p.getBBox();
+                return { fx: (b.x - vb.x) / vb.width, fy: (b.y - vb.y) / vb.height, fw: b.width / vb.width, fh: b.height / vb.height, r: 0, ox: 0, oy: 0, hot: false };
+            });
+            return n.lab_L;
+        }
+        function setMask(el, img, size, pos, cmp) {
+            el.style.webkitMaskImage = img; el.style.maskImage = img;
+            el.style.webkitMaskSize = size; el.style.maskSize = size;
+            el.style.webkitMaskPosition = pos; el.style.maskPosition = pos;
+            el.style.webkitMaskRepeat = size ? 'no-repeat' : ''; el.style.maskRepeat = size ? 'no-repeat' : '';
+            if (CMP_STD) el.style.maskComposite = cmp === 'exclude' ? 'exclude' : '';
+            else el.style.webkitMaskComposite = cmp === 'exclude' ? 'xor' : '';
+        }
+        function waveTick() {
+            if (!stain || !stainAt || !window.gsap) return;
+            var full = stainOn && stainMax && stainR.r >= stainMax - 2;
+            var cx = wave.mx, cy = wave.my, ball = document.getElementById('view-cursor');
+            if (ball) { var bb = ball.getBoundingClientRect(); if (bb.width > 0) { cx = bb.left + bb.width / 2; cy = bb.top + bb.height / 2; } }
+            var any = false;
+            for (var j = 0; j < stainPairs.length; j++) {
+                var o = stainPairs[j][0], n = stainPairs[j][1];
+                if (!n.lab_ready) continue;
+                var L = letters(n); if (!L) continue;
+                var w = o.offsetWidth, h = o.offsetHeight;
+                var or = o.getBoundingClientRect(), k = w ? or.width / w : 1;
+                var lx = (cx - or.left) / k, ly = (cy - or.top) / k;
+                var lay = [], sz = [], ps = [];
+                for (var i = 0; i < L.length; i++) {
+                    var c = L[i], bx = c.fx * w, by = c.fy * h, bw = c.fw * w, bh = c.fh * h;
+                    var hit = full && lx >= bx - 3 && lx <= bx + bw + 3 && ly >= by - 3 && ly <= by + bh + 3;
+                    if (hit && !c.hot) {
+                        c.hot = true;
+                        c.ox = Math.min(bw, Math.max(0, lx - bx)); c.oy = Math.min(bh, Math.max(0, ly - by));
+                        var rM = Math.hypot(Math.max(c.ox, bw - c.ox), Math.max(c.oy, bh - c.oy)) + 2;
+                        gsap.killTweensOf(c); gsap.to(c, { r: rM, duration: 0.55, ease: 'power2.out' });
+                    } else if (!hit && c.hot) {
+                        c.hot = false;
+                        gsap.killTweensOf(c); gsap.to(c, { r: 0, duration: 0.8, ease: 'power2.inOut', delay: 0.1 });
+                    }
+                    if (!full && c.r) { gsap.killTweensOf(c); c.r = 0; c.hot = false; }
+                    if (c.r > 0.5) {
+                        lay.push('radial-gradient(circle at ' + c.ox.toFixed(1) + 'px ' + c.oy.toFixed(1) + 'px, #000 ' + c.r.toFixed(1) + 'px, transparent ' + (c.r + 0.8).toFixed(1) + 'px)');
+                        sz.push(bw.toFixed(1) + 'px ' + bh.toFixed(1) + 'px'); ps.push(bx.toFixed(1) + 'px ' + by.toFixed(1) + 'px');
+                    }
+                    if (c.hot || c.r > 0.5) any = true;
+                }
+                if (lay.length) {
+                    // contorno: solo dentro de los círculos; original: todo menos esos círculos
+                    setMask(n, lay.join(', '), sz.join(', '), ps.join(', '), '');
+                    setMask(o, lay.concat('linear-gradient(#000, #000)').join(', '), sz.concat('100% 100%').join(', '), ps.concat('0 0').join(', '), 'exclude');
+                    wave.on = true; n.lab_masked = true;
+                } else if (n.lab_masked) {
+                    // esta palabra ya terminó (la otra puede seguir): llena, sin contorno
+                    n.lab_masked = false;
+                    setMask(o, '', '', '', ''); setMask(n, 'linear-gradient(transparent, transparent)', '', '', '');
+                }
+            }
+            if (!any && wave.on) {
+                wave.on = false;
+                for (var q = 0; q < stainPairs.length; q++) { setMask(stainPairs[q][0], '', '', '', ''); setMask(stainPairs[q][1], '', '', '', ''); }
+                stainKey = ''; syncStain();
+            }
+        }
         function setStain(on) {
             if (on === stainOn || !stainAt || !window.gsap) return;
             stainOn = on;
             var rMax = Math.hypot(Math.max(stainAt.x, stainAt.w - stainAt.x), Math.max(stainAt.y, stainAt.h - stainAt.y)) + 40 + INK_SOFT;
+            stainMax = rMax;
             gsap.killTweensOf(stainR);
             gsap.to(stainR, on
                 ? { r: rMax, duration: 2, ease: 'power2.out', onUpdate: syncStain }
                 : { r: 0, duration: 0.6, ease: 'power2.in', onUpdate: syncStain, onComplete: syncStain });
         }
-        if (window.gsap) gsap.ticker.add(function () { if (built) clipAtL(); if (stain) syncStain(); });
+        if (window.gsap) gsap.ticker.add(function () { if (built) clipAtL(); if (stain) { syncStain(); waveTick(); } });
 
         var len = 0, S = [], built = false;  // S: muestras {l, x, y, t}
         function build() {

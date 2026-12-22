@@ -441,6 +441,15 @@ footer .btn:hover { color: var(--color-fede-orange); }
 @media (max-width: 2559px) {
   .stats-row-num { font-size: clamp(72px, 7.2vw, 120px); }
 }
+/* Services en desktop (no retina, no UW): bloques + CONNECT un poco más arriba.
+   Con margin (no transform) para no pisar el reveal de GSAP del botón. */
+@media (min-width: 769px) and (max-width: 2559px) and (max-resolution: 1.99dppx) {
+  .services-grid { margin-top: -30px; }
+}
+/* Desktop (no retina, no UW): un 20% más chicos. */
+@media (max-width: 2559px) and (max-resolution: 1.99dppx) {
+  .stats-row-num { font-size: clamp(58px, 5.76vw, 96px); }
+}
 .stats-row-label {
   position: relative;
   margin-top: 28px;
