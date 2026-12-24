@@ -4038,5 +4038,56 @@ window.addEventListener('load', function () {
 });
 </script>
 
+<!-- LAB: estela del cursor (solo la cola; la pelotita no se toca) -->
+<script>
+(function () {
+    if (window.innerWidth <= 768) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var N = 14, EASE = 0.45, MAXSEG = 4;   // tramos, suavidad y largo máximo de cada tramo (cola de ~55px como mucho)
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:999997;opacity:0;overflow:visible;';
+    var segs = [];
+    for (var k = 0; k < N; k++) { var l = document.createElementNS(NS, 'line'); l.setAttribute('stroke-linecap', 'round'); svg.appendChild(l); segs.push(l); }
+    document.body.appendChild(svg);
+    var ball = null, txt = null, pts = null, px = null, py = null, vx = 0, vy = 0, st = 0, sv = 0, ang = 0, raf = 0, col = '';
+    function find() { ball = document.getElementById('view-cursor'); if (ball) { } return ball; }
+    function tick() {
+        raf = 0;
+        if (!ball && !find()) return;
+        var x = parseFloat(ball.style.left), y = parseFloat(ball.style.top);
+        if (isNaN(x) || isNaN(y)) { raf = requestAnimationFrame(tick); return; }
+        if (!pts) { pts = []; for (var i = 0; i <= N; i++) pts.push([x, y]); px = x; py = y; }
+        vx += ((x - px) - vx) * 0.25; vy += ((y - py) - vy) * 0.25; px = x; py = y;
+        var speed = Math.sqrt(vx * vx + vy * vy);
+        if (speed > 0.3) ang = Math.atan2(vy, vx);
+        var cs = getComputedStyle(ball), size = ball.offsetWidth, big = size > 20;
+        // estela: cada punto persigue al anterior, así la cola dibuja la curva del recorrido
+        pts[0][0] = x; pts[0][1] = y;
+        var len = 0;
+        for (var j = 1; j <= N; j++) {
+            pts[j][0] += (pts[j - 1][0] - pts[j][0]) * EASE; pts[j][1] += (pts[j - 1][1] - pts[j][1]) * EASE;
+            var ddx = pts[j][0] - pts[j - 1][0], ddy = pts[j][1] - pts[j - 1][1], dd = Math.sqrt(ddx * ddx + ddy * ddy);
+            if (dd > MAXSEG) { pts[j][0] = pts[j - 1][0] + ddx / dd * MAXSEG; pts[j][1] = pts[j - 1][1] + ddy / dd * MAXSEG; }
+            len += Math.abs(pts[j][0] - pts[j - 1][0]) + Math.abs(pts[j][1] - pts[j - 1][1]);
+        }
+        if (cs.backgroundColor !== col) { col = cs.backgroundColor; for (var c = 0; c < N; c++) segs[c].setAttribute('stroke', col); }
+        var w0 = big ? 0 : 10;
+        for (var m = 0; m < N; m++) {
+            var sg = segs[m];
+            sg.setAttribute('x1', pts[m][0].toFixed(1)); sg.setAttribute('y1', pts[m][1].toFixed(1));
+            sg.setAttribute('x2', pts[m + 1][0].toFixed(1)); sg.setAttribute('y2', pts[m + 1][1].toFixed(1));
+            sg.setAttribute('stroke-width', (w0 * (1 - m / N) * 0.95).toFixed(2));
+        }
+        // quieta, la cola se esconde debajo de la pelotita: se apaga para no oscurecerla
+        var vis = cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity) > 0.05;
+        svg.style.opacity = vis && len > 1.5 ? '1' : '0';   // sólida: sin fundidos de opacidad
+        if (speed < 0.02 && len < 0.5) { svg.style.opacity = '0'; return; }
+        raf = requestAnimationFrame(tick);
+    }
+    document.addEventListener('mousemove', function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+})();
+</script>
 </body>
 </html>
