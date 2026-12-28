@@ -1027,6 +1027,10 @@ document.addEventListener('click', function(e) {
     if (!href || href === '#') return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    // Desktop: primero el carrusel centra la card clickeada.
+    if (window.__worksCenter && window.__worksCenter(link, go)) return;
+    go();
+    function go() {
     const preloader = document.getElementById('preloader');
     const underlay  = document.getElementById('preloader-under');
     document.documentElement.classList.add('no-scroll');
@@ -1041,6 +1045,7 @@ document.addEventListener('click', function(e) {
         if (underlay)  { underlay.style.transition='';  underlay.style.transform=''; }
         window.location.href = href;
     }, 720);
+    }
 }, true);
 </script>
 </head>
@@ -3597,6 +3602,24 @@ window.addEventListener('load', function () {
         ScrollTrigger.addEventListener('refreshInit', measure);
         ScrollTrigger.addEventListener('refresh', recalibrate);
         sb.addListener(update);
+        // Click en un proyecto: antes de abrirlo, el carrusel se desliza hasta que esa card
+        // queda en el centro de la pantalla (lo llama el handler de click del head).
+        window.__worksCenter = function (link, done) {
+            var card = link.closest('.card-stack') || link.closest('.card');
+            if (!card || !track.contains(card)) return false;
+            var ez = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+            // Al principio y al final del carrusel el lateral no es lineal con el scroll:
+            // se mide de nuevo al terminar y se corrige lo que falte (hasta 3 pasadas).
+            function step(n, dur) {
+                var r = card.getBoundingClientRect();
+                var delta = (r.left + r.width / 2) - window.innerWidth / 2;   // px de pantalla
+                var target = Math.max(0, Math.min(sb.limit.y, sb.offset.y + delta / (SPEED * scrollK)));
+                if (Math.abs(delta) < 4 || Math.abs(target - sb.offset.y) < 1 || n > 3) { if (n) done(); return n > 0; }
+                sb.scrollTo(0, target, dur, { callback: function () { setTimeout(function () { step(n + 1, 300); }, 30); }, easing: ez });
+                return true;
+            }
+            return step(0, 750);
+        };
         // Si cambia el alto de lo que está arriba (imágenes que terminan de cargar,
         // fuentes, etc.) la galería se corre: volvemos a medir.
         if (window.ResizeObserver) {
