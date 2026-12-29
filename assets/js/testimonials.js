@@ -403,6 +403,53 @@
     };
 
     bindDrag(activeEl);
+    // Las laterales también se agarran: la hotzone (que está encima de la card) mueve esa card
+    bindSideDrag(hitLeft, prevEl);
+    bindSideDrag(hitRight, nextEl);
+  }
+
+  // Grab en las cards laterales: arrastrar mueve la card (con la misma resistencia y giro que la
+  // del medio); soltando pasado el umbral avanza/retrocede, si no vuelve. Un click sin arrastre
+  // sigue funcionando como antes (navega a esa card).
+  function bindSideDrag(zone, el) {
+    zone.onpointerdown = zone.onpointermove = zone.onpointerup = zone.onpointercancel = zone.onpointerleave = null;
+    if (!zone || !el || isMobile) return;
+    zone.style.cursor = "grab";
+    let dragging = false, dx = 0, startX = 0, base = "";
+    function rubber(raw) {
+      const abs = Math.abs(raw);
+      if (abs <= DRAG_SOFT) return raw;
+      const capped = Math.min(DRAG_SOFT + (abs - DRAG_SOFT) * 0.35, DRAG_HARD_LIMIT);
+      return raw < 0 ? -capped : capped;
+    }
+    zone.onpointerdown = function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      dragging = true; dx = 0; startX = e.clientX;
+      base = el.style.transform;
+      if (zone.setPointerCapture) zone.setPointerCapture(e.pointerId);
+      el.style.transition = "none";
+      zone.style.cursor = "grabbing";
+    };
+    zone.onpointermove = function (e) {
+      if (!dragging) return;
+      dx = rubber(e.clientX - startX);
+      const rot = (dx / DRAG_LIMIT) * DRAG_MAX_ROTATE;
+      // base ya trae translate+scale de la lateral; el desplazamiento se agrega después (en px de pantalla aprox.)
+      el.style.transform = base + ` translate(${dx}px, 0px) rotate(${rot}deg)`;
+    };
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      zone.style.cursor = "grab";
+      el.style.transition = "";
+      if (Math.abs(dx) > 5) suppressNextClick();
+      if (Math.abs(dx) > DRAG_THRESHOLD) { dx < 0 ? goNext() : goPrev(); }
+      else applyLayout();
+      dx = 0;
+    }
+    zone.onpointerup = end;
+    zone.onpointercancel = end;
   }
 
   function goNext() {

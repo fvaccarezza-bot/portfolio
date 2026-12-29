@@ -538,7 +538,7 @@ footer .btn:hover { color: var(--color-fede-orange); }
 .brands-carru-item {
   display: flex;
   align-items: center;
-  padding-right: 120px;
+  padding-right: calc(54px * var(--bc-k)); /* mismo gap que entre logos (~54px): el salto entre el último y el primero queda parejo */
   flex-shrink: 0;
 }
 /* Un SVG por logo. --x/--y/--h salen de la tira original de desktop (1924×39 px);
@@ -547,6 +547,7 @@ footer .btn:hover { color: var(--color-fede-orange); }
    gap, igual que el resto) y después ClipRite, por eso la fila mide 2217 en vez de 1924. */
 .brands-carru-track { --bc-k: 1; }
 @media (min-width: 2560px) { .brands-carru-track { --bc-k: 1.66684; } }
+@media (min-width: 769px) and (max-width: 2559px) and (max-resolution: 1.99dppx) { .brands-carru-track { --bc-k: 1.1; } } /* desktop: logos +10% */
 .brands-carru-row { position: relative; width: calc(2217px * var(--bc-k)); height: calc(39px * var(--bc-k)); }
 .brands-carru-row img {
   position: absolute;

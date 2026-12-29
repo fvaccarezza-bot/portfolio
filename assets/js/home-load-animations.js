@@ -576,7 +576,7 @@ window.addEventListener('load', () => {
                 var SOLO_SLACK_SCALE = 1.05;
                 var SOLO_MAX_PX = 1.2; // kept tiny on purpose — "mega sutil"
                 var soloScrollScale = 1;
-                var soloHoverCur = 1; // eased toward 1.03 while hovering, 1 at rest
+                var soloHoverCur = 1; // eased toward 1.008 while hovering, 1 at rest
                 var soloTargetX = 0, soloTargetY = 0;
                 var soloCurX = 0, soloCurY = 0;
                 var blurScrollScale = 1;
@@ -627,7 +627,7 @@ window.addEventListener('load', () => {
                     // photo drifts toward the cursor rather than tracking it.
                     soloCurX += (soloTargetX - soloCurX) * 0.035;
                     soloCurY += (soloTargetY - soloCurY) * 0.035;
-                    soloHoverCur += ((photoHovering ? 1.03 : 1) - soloHoverCur) * 0.05;
+                    soloHoverCur += ((photoHovering ? 1.008 : 1) - soloHoverCur) * 0.05; // sticker: crece apenas (antes 1.03)
                     blurHoverCur += ((photoHovering ? 0.97 : 1) - blurHoverCur) * 0.05;
 
                     var changed = false;

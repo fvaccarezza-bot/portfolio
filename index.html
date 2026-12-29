@@ -38,7 +38,7 @@ document.querySelector('meta[name="viewport"]').setAttribute('content','width=14
 <link rel="stylesheet" href="./assets/vendor/theme.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/fonts/fonts.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/css/config.css?v=20260815-01">
-<link rel="stylesheet" href="./assets/css/fede.css?v=20261222-01" />
+<link rel="stylesheet" href="./assets/css/fede.css?v=20261229-01" />
 <link rel="stylesheet" href="./assets/css/preload.css?v=20260815-01">
 <link rel="stylesheet" href="./assets/css/gallery.css?v=20260815-01" />
 <link rel="stylesheet" href="./assets/css/modal.css?v=20260829-02" />
@@ -227,7 +227,7 @@ html.ui-scale-fit #page-header .hover-fv .home-title {
    #scroll-container, see the JS near the bottom of this file), so the native
    :hover above never fires on its own anymore. This reproduces it exactly. */
 @media (min-width: 2560px) { .home-title { transform:none; } .name-letter { width:auto !important; max-width:none !important; height:auto !important; } .name-line { display:inline-block !important; } }
-@media (min-width: 2560px) { #fede-photo-wrap { overflow: visible !important; } #fede-solo-img, #fede-steam { inset: auto !important; left: -10% !important; top: -20% !important; width: 120% !important; height: 120% !important; max-width: none !important; max-height: none !important; } } /* UW: sticker About +20% (anclado abajo) */
+@media (min-width: 2560px) { #fede-photo-wrap { overflow: visible !important; } #fede-solo-img, #fede-steam { inset: auto !important; left: -16% !important; top: -32% !important; width: 132% !important; height: 132% !important; max-width: none !important; max-height: none !important; } } /* UW: sticker About +20% y +10% general = 132% (anclado abajo) */
 .name-letter { display:block; width:auto; height:auto; flex-shrink:0; transition:transform 0.7s cubic-bezier(0.25,0.46,0.45,0.94), filter 0.7s cubic-bezier(0.16,1,0.3,1); will-change:transform, filter; }
 /* The hero name SVGs are 920px (FEDERICO) and 1215px (VACCAREZZA) intrinsic, with
    flex-shrink:0 and no cap, inside a mask that clips. Below ~1215px the name was
@@ -256,7 +256,7 @@ html.ui-scale-fit #page-header .hover-fv .home-title {
 #works, #services, #contact { position:relative; z-index:2; background:#F8F8F8; }
 #content-wrap { background:#F8F8F8; }
 #about { background:#F8F8F8; }
-@media (min-width: 769px) { #about { padding-top: 225px !important; } }
+@media (min-width: 769px) { #about { padding-top: 120px !important; } } /* antes 225px: con el sticker quedaba mucho aire arriba */
 #page-header { background:#F8F8F8 !important; }
 .bg-vectors { display:none !important; }
 #body-inner { overflow-x:hidden; }
@@ -1933,12 +1933,12 @@ document.addEventListener('click', function(e) {
                             <div id="fede-orange-mask" style="position:absolute;inset:0;background:#FF6600;mix-blend-mode:multiply;border-radius:4px;pointer-events:none;transition:opacity 0.6s cubic-bezier(0.25,0.46,0.45,0.94);opacity:1;"></div>
                             -->
                             <img id="fede-blur-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" style="display:none;" />
-                            <img id="fede-solo-img" src="./assets/images/home/sticker-fede-chair.webp?v=2" alt="Federico Vaccarezza" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;will-change:transform;transition:none;" />
+                            <img id="fede-solo-img" src="./assets/images/home/sticker-fede-chair.webp?v=3" alt="Federico Vaccarezza" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;will-change:transform;transition:none;" />
                             <div id="fede-orange-mask" style="display:none;"></div>
-                            <!-- Vapor estilo dibujo: linea azul del contorno + borde blanco de sticker. viewBox = imagen 864x1140 (igual que object-fit:contain) -->
+                            <!-- Vapor estilo dibujo: linea azul del contorno + borde blanco de sticker. viewBox = imagen 883x1152 (igual que object-fit:contain) -->
                             <div id="fede-steam" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
-                                <svg viewBox="0 0 864 1140" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;overflow:visible;">
-                                    <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-4 0)">
+                                <svg viewBox="0 0 883 1152" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;overflow:visible;">
+                                    <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-8 6)">
                                         <g class="stm s1"><path pathLength="100" class="halo" d="M306 262 C 292 240, 320 224, 306 202 S 320 168, 308 150" /><path pathLength="100" class="ink" d="M306 262 C 292 240, 320 224, 306 202 S 320 168, 308 150" /></g>
                                         <g class="stm s2"><path pathLength="100" class="halo" d="M330 256 C 316 230, 346 212, 330 186 S 346 146, 332 124" /><path pathLength="100" class="ink" d="M330 256 C 316 230, 346 212, 330 186 S 346 146, 332 124" /></g>
                                         <g class="stm s3"><path pathLength="100" class="halo" d="M352 262 C 338 240, 366 224, 352 202 S 366 168, 354 150" /><path pathLength="100" class="ink" d="M352 262 C 338 240, 366 224, 352 202 S 366 168, 354 150" /></g>
@@ -1957,13 +1957,16 @@ document.addEventListener('click', function(e) {
                                 @keyframes fedeSteamRise { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
                                 #fede-steam { transition: opacity .3s ease, scale .9s cubic-bezier(.22,1,.36,1), translate .9s cubic-bezier(.22,1,.36,1); }
                                 #fede-steam.off { opacity: 0; }
-                                #fede-photo-wrap.lift #fede-steam { scale: 1.01; translate: 0 -2px; }
+                                #fede-photo-wrap.lift #fede-steam { translate: 0 -2px; }
                                 @media (prefers-reduced-motion: reduce) { #fede-steam { display: none; } }
+                                /* Sticker +10% (anclado abajo, centrado) */
+                                #fede-solo-img, #fede-steam { inset: auto !important; left: -5% !important; top: -10% !important; width: 110% !important; height: 110% !important; max-width: none !important; max-height: none !important; }
+                                @media (min-width: 2560px) { #fede-solo-img, #fede-steam { left: -16% !important; top: -32% !important; width: 132% !important; height: 132% !important; } }
                                 /* El sticker no necesita recorte (era para la foto) */
                                 #fede-photo-wrap { overflow: visible !important; }
                                 /* Levantarse: usa scale/translate/filter sueltos para no pisar el transform del JS de scroll/mouse */
                                 #fede-solo-img { transition: scale .9s cubic-bezier(.22,1,.36,1), translate .9s cubic-bezier(.22,1,.36,1), filter .9s cubic-bezier(.22,1,.36,1) !important; filter: drop-shadow(0 0 0 rgba(20,30,80,0)); }
-                                #fede-photo-wrap.lift #fede-solo-img { scale: 1.01; translate: 0 -2px; filter: drop-shadow(0 8px 12px rgba(20,30,80,.1)); }
+                                #fede-photo-wrap.lift #fede-solo-img { translate: 0 -2px; filter: drop-shadow(0 8px 12px rgba(20,30,80,.1)); }
                                 @media (prefers-reduced-motion: reduce) { #fede-photo-wrap.lift #fede-solo-img { scale: 1; translate: none; } }
                             </style>
                             <script>/* Sticker About: 3 cuadros (taza en mano > taza media > tomando) + levantarse suave + vapor */(function(){
@@ -1971,7 +1974,7 @@ document.addEventListener('click', function(e) {
                                 if(!w||!i)return;
                                 /* el vapor copia el transform que el JS de scroll/mouse le pone al sticker */
                                 if(st&&window.MutationObserver){var sync=function(){st.style.transform=i.style.transform;st.style.transformOrigin=i.style.transformOrigin;};sync();new MutationObserver(sync).observe(i,{attributes:true,attributeFilter:["style"]});}
-                                var P="./assets/images/home/",F=[P+"sticker-fede-chair.webp?v=2",P+"sticker-fede-mid.webp?v=1",P+"sticker-fede-coffee.webp?v=1"];
+                                var P="./assets/images/home/",F=[P+"sticker-fede-chair.webp?v=3",P+"sticker-fede-mid.webp?v=2",P+"sticker-fede-coffee.webp?v=2"];
                                 F.forEach(function(s){(new Image()).src=s;});
                                 var cur=0,goal=0,t=null,STEP=130;
                                 function show(n){cur=n;i.src=F[n];if(st)st.classList.toggle("off",n===2);}
@@ -1979,6 +1982,11 @@ document.addEventListener('click', function(e) {
                                 function go(g){goal=g;if(!t)run();}
                                 w.addEventListener("mouseenter",function(){w.classList.add("lift");go(2);});
                                 w.addEventListener("mouseleave",function(){w.classList.remove("lift");go(0);});
+                                /* Parpadeo random cuando no hay hover (cuadro blink = chair con ojos cerrados) */
+                                var BLINK=P+"sticker-fede-blink.webp?v=2",hov=false;(new Image()).src=BLINK;
+                                w.addEventListener("mouseenter",function(){hov=true;});w.addEventListener("mouseleave",function(){hov=false;});
+                                function blink(twice){if(hov||cur!==0||goal!==0||t||document.hidden)return;i.src=BLINK;setTimeout(function(){if(cur===0&&!hov)i.src=F[0];if(twice)setTimeout(function(){blink(false);},180);},130);}
+                                if(!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))(function loop(){setTimeout(function(){blink(Math.random()<0.25);loop();},2200+Math.random()*3800);})();
                             })();</script>
                         </div>
                         <div id="about-text-col" style="flex:1 1 600px;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:24px;max-width:600px;">
@@ -2818,7 +2826,7 @@ document.addEventListener('click', function(e) {
                             <article class="verbatim hidden" tabindex="0"><img data-dsrc="./assets/images/home/word4.jpg" alt="" /><div><p><span>Tristan Kemitzis</span> (K.C.)</p><p>"Working with Fede has been a true pleasure. Quick turnarounds, immediate responsiveness... all in all extremely high quality, white-glove service."</p></div></article>
                             <article class="verbatim hidden" tabindex="0"><img data-dsrc="./assets/images/home/word5.jpg" alt="" /><div><p><span>Nick Godin</span> (Netwrk Ventures)</p><p>"Fede nailed it. He instantly got what we were about and came up with fresh, modern branding that tells our story perfectly. Super easy to work with and always on point"</p></div></article>
                             <article class="verbatim hidden" tabindex="0"><img data-dsrc="./assets/images/home/word6.webp" alt="" /><div><p><span>Hana Elster</span> (VYA)</p><p>"Fede did an amazing job helping me with my design. He effectively took feedback and was able to create an amazing brand guideline for me in just two weeks. Will be a forever customer"</p></div></article>
-                            <article class="verbatim hidden" tabindex="0"><img data-dsrc="./assets/images/home/word7.webp" alt="" /><div><p><span>Cally Bruce</span> (Silver Fern Financial)</p><p>"Fede is a dream design partner. He's creative, thoughtful, and a true team player. I've worked with him in support of clients of mine across different verticals and am always so impressed by what he creates. I recommend him highly."</p></div></article>
+                            <article class="verbatim hidden" tabindex="0"><img data-dsrc="./assets/images/home/word7.webp" alt="" /><div><p><span>Cally Bruce</span> (Silver Fern Financial)</p><p>"Fede is a dream design partner. He's creative, thoughtful, and a true team player. I've worked with him in support of clients of mine across different verticals and am always so impressed by what he creates."</p></div></article>
                             <div class="hit left" aria-hidden="true"></div>
                             <div class="hit right" aria-hidden="true"></div>
                         </div></div></div>
@@ -3246,7 +3254,7 @@ document.addEventListener('click', function(e) {
 <script src="./assets/js/menu.js?v=20260815-01"></script>
 <script src="./assets/js/gallery.js?v=20260815-01"></script>
 <script src="./assets/js/reel-logos.js?v=20260815-01"></script>
-<script src="./assets/js/testimonials.js?v=20260819-01"></script><script src="./assets/js/modal.js?v=20260815-01"></script>
+<script src="./assets/js/testimonials.js?v=20261229-01"></script><script src="./assets/js/modal.js?v=20260815-01"></script>
 <script>
 (function() {
     if (window.innerWidth <= 768) return;
@@ -3293,7 +3301,7 @@ document.addEventListener('click', function(e) {
      way (verified in work/web/index.html) and cursor-follow.js is still loaded there unchanged. -->
 <script src="./assets/js/scroll.js?v=20260815-01"></script>
 <script src="./assets/js/transition.js?v=20260815-01" defer></script>
-<script src="./assets/js/home-load-animations.js?v=20261217-01"></script>
+<script src="./assets/js/home-load-animations.js?v=20261229-01"></script>
 <script src="./assets/js/home-mobile-interactions.js"></script>
 
 <!-- LAB: Projects con pin + scroll lateral (solo desktop) -->
