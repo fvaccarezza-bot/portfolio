@@ -1028,12 +1028,14 @@ document.addEventListener('click', function(e) {
     if (!href || href === '#') return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    // Desktop: primero el carrusel centra la card clickeada.
-    if (window.__worksCenter && window.__worksCenter(link, go)) return;
+    // Click en un proyecto: directo al loader (ya no centra la card antes).
     go();
     function go() {
-    const preloader = document.getElementById('preloader');
-    const underlay  = document.getElementById('preloader-under');
+    var preloader = document.getElementById('preloader');
+    var underlay  = document.getElementById('preloader-under');
+    // preload.js los saca del DOM al terminar la carga: si no están, se vuelven a crear para que el loader se vea.
+    if (!underlay) { underlay = document.createElement('div'); underlay.id = 'preloader-under'; underlay.setAttribute('aria-hidden', 'true'); document.body.appendChild(underlay); }
+    if (!preloader) { preloader = document.createElement('div'); preloader.id = 'preloader'; preloader.innerHTML = '<div class="pl-sweep" aria-hidden="true"></div><div class="pl-inner"><div class="pl-top">LOADING</div><div class="pl-percent" data-percent>(0%)</div><div class="pl-bottom">PF FV 2027</div></div>'; document.body.appendChild(preloader); }
     document.documentElement.classList.add('no-scroll');
     delete document.documentElement.dataset.vtMode;
     if (preloader) { preloader.style.transition='none'; preloader.style.transform='translateY(100%)'; }
