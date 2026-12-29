@@ -227,6 +227,7 @@ html.ui-scale-fit #page-header .hover-fv .home-title {
    #scroll-container, see the JS near the bottom of this file), so the native
    :hover above never fires on its own anymore. This reproduces it exactly. */
 @media (min-width: 2560px) { .home-title { transform:none; } .name-letter { width:auto !important; max-width:none !important; height:auto !important; } .name-line { display:inline-block !important; } }
+@media (min-width: 2560px) { #fede-photo-wrap { overflow: visible !important; } #fede-solo-img, #fede-steam { inset: auto !important; left: -10% !important; top: -20% !important; width: 120% !important; height: 120% !important; max-width: none !important; max-height: none !important; } } /* UW: sticker About +20% (anclado abajo) */
 .name-letter { display:block; width:auto; height:auto; flex-shrink:0; transition:transform 0.7s cubic-bezier(0.25,0.46,0.45,0.94), filter 0.7s cubic-bezier(0.16,1,0.3,1); will-change:transform, filter; }
 /* The hero name SVGs are 920px (FEDERICO) and 1215px (VACCAREZZA) intrinsic, with
    flex-shrink:0 and no cap, inside a mask that clips. Below ~1215px the name was
@@ -1926,9 +1927,59 @@ document.addEventListener('click', function(e) {
                 <div class="tt-section-inner tt-wrap">
                     <div id="hola-foto" style="display:flex;flex-direction:row;align-items:stretch;justify-content:center;width:1000px;max-width:100%;margin:0 auto;gap:64px;">
                         <div style="flex:0 1 340px;min-width:0;position:relative;border-radius:10px;overflow:hidden;cursor:default;" id="fede-photo-wrap">
+                            <!-- BACKUP foto original (para revertir: borrar las 3 lineas del sticker y descomentar estas)
                             <img id="fede-blur-img" src="./assets/images/home/fede-blur.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;will-change:filter,transform;transition:none;" />
                             <img id="fede-solo-img" src="./assets/images/home/fede-solo.webp" alt="" style="position:absolute;inset:0 0 0 1.5%;width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;will-change:transform;transition:none;" />
                             <div id="fede-orange-mask" style="position:absolute;inset:0;background:#FF6600;mix-blend-mode:multiply;border-radius:4px;pointer-events:none;transition:opacity 0.6s cubic-bezier(0.25,0.46,0.45,0.94);opacity:1;"></div>
+                            -->
+                            <img id="fede-blur-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" style="display:none;" />
+                            <img id="fede-solo-img" src="./assets/images/home/sticker-fede-chair.webp?v=2" alt="Federico Vaccarezza" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;will-change:transform;transition:none;" />
+                            <div id="fede-orange-mask" style="display:none;"></div>
+                            <!-- Vapor estilo dibujo: linea azul del contorno + borde blanco de sticker. viewBox = imagen 864x1140 (igual que object-fit:contain) -->
+                            <div id="fede-steam" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+                                <svg viewBox="0 0 864 1140" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;overflow:visible;">
+                                    <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-4 0)">
+                                        <g class="stm s1"><path pathLength="100" class="halo" d="M306 262 C 292 240, 320 224, 306 202 S 320 168, 308 150" /><path pathLength="100" class="ink" d="M306 262 C 292 240, 320 224, 306 202 S 320 168, 308 150" /></g>
+                                        <g class="stm s2"><path pathLength="100" class="halo" d="M330 256 C 316 230, 346 212, 330 186 S 346 146, 332 124" /><path pathLength="100" class="ink" d="M330 256 C 316 230, 346 212, 330 186 S 346 146, 332 124" /></g>
+                                        <g class="stm s3"><path pathLength="100" class="halo" d="M352 262 C 338 240, 366 224, 352 202 S 366 168, 354 150" /><path pathLength="100" class="ink" d="M352 262 C 338 240, 366 224, 352 202 S 366 168, 354 150" /></g>
+                                    </g>
+                                </svg>
+                            </div>
+                            <style>
+                                #fede-steam { z-index: 2; } #fede-solo-img { z-index: 1; } /* vapor adelante del sticker */
+                                #fede-steam .halo { stroke: #fff; stroke-width: 34; }
+                                #fede-steam .ink  { stroke: #0A1FB0; stroke-width: 11; }
+                                #fede-steam .stm { opacity: 0; animation: fedeSteamRise 3s cubic-bezier(.4,0,.2,1) infinite; }
+                                #fede-steam .stm path { stroke-dasharray: 100 100; stroke-dashoffset: 100; animation: fedeSteamDraw 3s cubic-bezier(.4,0,.2,1) infinite; }
+                                #fede-steam .s2, #fede-steam .s2 path { animation-delay: 1s; }
+                                #fede-steam .s3, #fede-steam .s3 path { animation-delay: 2s; }
+                                @keyframes fedeSteamDraw { 0% { stroke-dashoffset: 100; } 45% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+                                @keyframes fedeSteamRise { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+                                #fede-steam { transition: opacity .3s ease, scale .9s cubic-bezier(.22,1,.36,1), translate .9s cubic-bezier(.22,1,.36,1); }
+                                #fede-steam.off { opacity: 0; }
+                                #fede-photo-wrap.lift #fede-steam { scale: 1.01; translate: 0 -2px; }
+                                @media (prefers-reduced-motion: reduce) { #fede-steam { display: none; } }
+                                /* El sticker no necesita recorte (era para la foto) */
+                                #fede-photo-wrap { overflow: visible !important; }
+                                /* Levantarse: usa scale/translate/filter sueltos para no pisar el transform del JS de scroll/mouse */
+                                #fede-solo-img { transition: scale .9s cubic-bezier(.22,1,.36,1), translate .9s cubic-bezier(.22,1,.36,1), filter .9s cubic-bezier(.22,1,.36,1) !important; filter: drop-shadow(0 0 0 rgba(20,30,80,0)); }
+                                #fede-photo-wrap.lift #fede-solo-img { scale: 1.01; translate: 0 -2px; filter: drop-shadow(0 8px 12px rgba(20,30,80,.1)); }
+                                @media (prefers-reduced-motion: reduce) { #fede-photo-wrap.lift #fede-solo-img { scale: 1; translate: none; } }
+                            </style>
+                            <script>/* Sticker About: 3 cuadros (taza en mano > taza media > tomando) + levantarse suave + vapor */(function(){
+                                var w=document.getElementById("fede-photo-wrap"),i=document.getElementById("fede-solo-img"),st=document.getElementById("fede-steam");
+                                if(!w||!i)return;
+                                /* el vapor copia el transform que el JS de scroll/mouse le pone al sticker */
+                                if(st&&window.MutationObserver){var sync=function(){st.style.transform=i.style.transform;st.style.transformOrigin=i.style.transformOrigin;};sync();new MutationObserver(sync).observe(i,{attributes:true,attributeFilter:["style"]});}
+                                var P="./assets/images/home/",F=[P+"sticker-fede-chair.webp?v=2",P+"sticker-fede-mid.webp?v=1",P+"sticker-fede-coffee.webp?v=1"];
+                                F.forEach(function(s){(new Image()).src=s;});
+                                var cur=0,goal=0,t=null,STEP=130;
+                                function show(n){cur=n;i.src=F[n];if(st)st.classList.toggle("off",n===2);}
+                                function run(){t=null;if(cur===goal)return;show(cur+(goal>cur?1:-1));if(cur!==goal)t=setTimeout(run,STEP);}
+                                function go(g){goal=g;if(!t)run();}
+                                w.addEventListener("mouseenter",function(){w.classList.add("lift");go(2);});
+                                w.addEventListener("mouseleave",function(){w.classList.remove("lift");go(0);});
+                            })();</script>
                         </div>
                         <div id="about-text-col" style="flex:1 1 600px;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:24px;max-width:600px;">
                             <img id="about-pill" src="./assets/svg/pill-aboutme.svg" alt="About Me" class="mob-no" style="display:block;width:auto;height:31px;align-self:flex-start;opacity:0;transform:translateY(20px);filter:blur(20px);" />
